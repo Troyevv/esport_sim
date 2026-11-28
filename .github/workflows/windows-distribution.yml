@@ -185,4 +185,13 @@ jobs:
           if [[ "$TAG" == *-* ]]; then
             args+=(--prerelease --latest=false)
           fi
-          gh release create "$TAG" EsportSim-windows-x64.zip EsportSim-windows-x64.zip.sha256 "${args[@]}"
+          if gh release view "$TAG" --json assets > existing-release.json; then
+            # Preserve manually authored notes and metadata; never overwrite assets.
+            if jq -e '.assets | any(.name == "EsportSim-windows-x64.zip" or .name == "EsportSim-windows-x64.zip.sha256")' existing-release.json > /dev/null; then
+              echo "Release already contains a distribution asset; refusing to overwrite." >&2
+              exit 1
+            fi
+            gh release upload "$TAG" EsportSim-windows-x64.zip EsportSim-windows-x64.zip.sha256
+          else
+            gh release create "$TAG" EsportSim-windows-x64.zip EsportSim-windows-x64.zip.sha256 "${args[@]}"
+          fi
