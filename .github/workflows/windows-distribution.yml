@@ -1,9 +1,12 @@
 name: Windows distribution
 on:
-  pull_request:
   push:
     branches: [main]
     tags: ['v*']
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - 'LICENSE'
   workflow_dispatch:
 permissions:
   contents: read
@@ -147,16 +150,44 @@ jobs:
         run: ./tools/windows-smoke/archive.ps1 -DesktopBrowser -BrowserOnly -Archive bundle/EsportSim-windows-x64.zip
 
   release:
-    name: Publish tagged Windows release
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    name: Publish verified Windows release
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     needs: [series, build, clean-windows, windows-browser]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+    concurrency:
+      group: windows-release-publication
+      cancel-in-progress: false
     steps:
+      - name: Select release version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$REF" == refs/heads/main ]]; then
+            # Reuse the tag on retry; never allocate a second release for this commit.
+            tags=$(gh api --paginate "repos/$GH_REPO/git/matching-refs/tags/v0.5.7-alpha." --jq '.[] | [.ref, .object.sha, .object.type] | @tsv')
+            existing=$(printf '%s\n' "$tags" | awk -v sha="$SHA" '$2 == sha && $3 == "commit" && $1 ~ /^refs\/tags\/v0\.5\.7-alpha\.[0-9]+$/ {sub(/^refs\/tags\//,"",$1); print $1}' | sort -V | tail -1)
+            if [[ -n "$existing" ]]; then
+              tag="$existing"
+            else
+              last=$(printf '%s\n' "$tags" | awk '$1 ~ /^refs\/tags\/v0\.5\.7-alpha\.[0-9]+$/ {sub(/^.*\./,"",$1); print $1}' | sort -n | tail -1)
+              tag="v0.5.7-alpha.$((10#${last:-0} + 1))"
+              gh api --method POST "repos/$GH_REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$SHA" >/dev/null
+            fi
+          else
+            tag="${REF#refs/tags/}"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - name: Validate release version
         env:
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ steps.version.outputs.tag }}
         shell: bash
         run: |
           set -euo pipefail
@@ -173,7 +204,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ steps.version.outputs.tag }}
         shell: bash
         run: |
           set -euo pipefail
