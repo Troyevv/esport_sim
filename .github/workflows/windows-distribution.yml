@@ -105,7 +105,17 @@ jobs:
         run: ./tools/windows-smoke/source.ps1 -PackagedExe dist/EsportSim/EsportSim.exe
 
   clean-windows:
-    name: ZIP on clean Windows Server Core
+    name: ZIP on clean ${{ matrix.label }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: Windows Server Core
+            image: servercore
+            mode: CleanCore
+          - label: Windows Server with desktop APIs
+            image: server
+            mode: FullWindows
     needs: build
     runs-on: windows-2022
     timeout-minutes: 35
@@ -134,9 +144,9 @@ jobs:
           docker run --rm --isolation=process --network=none --user ContainerAdministrator `
             --mount "type=bind,source=$bundle,target=C:\bundle,readonly" `
             --mount "type=bind,source=$smoke,target=C:\smoke,readonly" `
-            mcr.microsoft.com/windows/servercore:ltsc2022 `
+            mcr.microsoft.com/windows/${{ matrix.image }}:ltsc2022 `
             powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\smoke\archive.ps1 `
-            -CleanCore -Archive C:\bundle\EsportSim-windows-x64.zip
+            -${{ matrix.mode }} -Archive C:\bundle\EsportSim-windows-x64.zip
           exit $LASTEXITCODE
 
   windows-browser:

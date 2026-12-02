@@ -19,6 +19,10 @@ WIDTH = 448
 SAMPLES = 24
 
 
+class RendererUnavailable(RuntimeError):
+    """The OS cannot load the external renderer on this host."""
+
+
 def recipe(key, age, sex):
     _, beta = identity(key, age, sex)
     traits = look(key, age, sex)
@@ -108,6 +112,11 @@ def render(
                     if stopping:
                         raise InterruptedError("Studio shutdown")
                     raise TimeoutError("Blender timed out after 180s")
+        if sys.platform == "win32" and process.returncode & 0xFFFFFFFF == 0xC0000135:
+            raise RendererUnavailable(
+                "Windows не может загрузить системные библиотеки Blender. "
+                "Для рендера используйте Windows с компонентами рабочего стола."
+            )
         if process.returncode:
             raise RuntimeError(f"Blender exited with {process.returncode:#x}. {output[-1600:]}")
     import cv2

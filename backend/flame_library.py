@@ -45,6 +45,8 @@ class FlameLibrary:
         self.wake = threading.Event()
         self.stop = threading.Event()
         self.worker = None
+        self.runtime_error = None
+        self.runtime_retry = 0.0
         self.enabled = False
         self.last = None
         self.edition = None
@@ -164,7 +166,7 @@ class FlameLibrary:
                 FROM flame_work""").fetchone()
             )
         return dict(
-            available=bool(blender_path()), ready=ready, queued=queued, failed=failed
+            available=bool(blender_path()) and not self.runtime_error, ready=ready, queued=queued, failed=failed
         )
 
     def resume(self):
@@ -192,11 +194,14 @@ class FlameLibrary:
             self.worker.join()
 
     def run(self):
-        from .flame.render import render, recipe, blender_path
+        from .flame.render import render, recipe, blender_path, RendererUnavailable
 
         with closing(self.library.connection()) as db:
             while not self.stop.is_set():
                 self.wake.clear()
+                if self.runtime_error and time.monotonic() < self.runtime_retry:
+                    self.stop.wait(min(20, self.runtime_retry - time.monotonic()))
+                    continue
                 task = db.execute(
                     "SELECT id,person,cut,fit FROM flame_work WHERE priority<99 AND retry<=? ORDER BY priority,rowid LIMIT 1",
                     (time.time(),),
@@ -236,10 +241,15 @@ class FlameLibrary:
                                 (tmp / f).replace(ready / f)
                             if not (self.root / key).exists():
                                 ready.rename(self.root / key)
+                    self.runtime_error = None
                     db.execute(
                         "UPDATE flame_work SET priority=99,error=NULL WHERE id=?",
                         (key,),
                     )
+                except RendererUnavailable as exc:
+                    LOG.error("%s", exc)
+                    self.runtime_error = str(exc)
+                    self.runtime_retry = time.monotonic() + 300
                 except InterruptedError:
                     if self.stop.is_set():
                         return  # Keep the incomplete job queued for the next run.
@@ -291,6 +301,8 @@ class FlameLibrary:
             key = self.plate_id(person, cut, fit)
             plate = self.root / key
             if not (plate / "base.png").exists():
+                if self.runtime_error and time.monotonic() < self.runtime_retry:
+                    return 503, self.runtime_error
                 if not blender_path():
                     return 503, "Для локального рендера требуется Blender 4.x"
                 db.execute(

@@ -1,9 +1,9 @@
 # Run exclusively on a disposable CI machine. Only the downloaded ZIP is launched.
-param([Parameter(Mandatory)][string]$Archive, [switch]$CleanCore, [switch]$DesktopBrowser, [switch]$BrowserOnly)
+param([Parameter(Mandatory)][string]$Archive, [switch]$CleanCore, [switch]$FullWindows, [switch]$DesktopBrowser, [switch]$BrowserOnly)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 . (Join-Path $PSScriptRoot 'tournament.ps1')
-if ($CleanCore.IsPresent -eq $DesktopBrowser.IsPresent) { throw 'Choose exactly one Windows test environment.' }
+if (([int]$CleanCore.IsPresent + [int]$FullWindows.IsPresent + [int]$DesktopBrowser.IsPresent) -ne 1) { throw 'Choose exactly one Windows test environment.' }
 
 function Wait-Check([string]$Description, [scriptblock]$Check, [int]$Seconds=60) {
     $until = [DateTime]::UtcNow.AddSeconds($Seconds)
@@ -155,14 +155,14 @@ function Stop-HostInstance($Instance) {
     Assert-FreePort $Instance.port
 }
 
-if ($CleanCore) {
+if ($CleanCore -or $FullWindows) {
     foreach ($name in @('py.exe','python.exe','python3.exe','node.exe','npm.cmd','git.exe')) {
         if (Get-Command $name -ErrorAction SilentlyContinue) { throw "$name installed on clean image" }
     }
-    if ((Get-ItemPropertyValue 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -Name InstallationType) -ne 'Server Core') {
+    if ($CleanCore -and (Get-ItemPropertyValue 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -Name InstallationType) -ne 'Server Core') {
         throw 'Expected Windows Server Core'
     }
-    Write-Output 'Pristine Server Core image verified. Python, Node.js, npm and Git are absent.'
+    Write-Output 'Pristine offline Windows image verified. Python, Node.js, npm and Git are absent.'
 }
 $testRoot = Join-Path $env:TEMP ('Esport Sim smoke ' + [guid]::NewGuid())
 $null = New-Item -ItemType Directory $testRoot
@@ -187,7 +187,7 @@ $fixture = Join-Path $testRoot 'http-association.json'
     ConvertTo-Json -Compress | Set-Content -LiteralPath $fixture
 $openCommand = '"{0}" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "{1}" -Fixture "{2}" -Url "%1"' -f $psExe,$handler,$fixture
 $choice = Get-ItemPropertyValue 'HKCU:\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\http\UserChoice' -Name ProgId -ErrorAction SilentlyContinue
-if ($CleanCore) {
+if ($CleanCore -or $FullWindows) {
     # Stock Server Core has no desktop URL broker. Register a lightweight URL
     # recipient with the same App Paths contract as a locally installed browser.
     $probeExe = Join-Path $testRoot 'BrowserProbe.exe'
@@ -241,12 +241,34 @@ foreach ($id in $people) {
 foreach ($file in @('renderer/blender.exe','renderer-source/blender-4.3.2.tar.xz','PORTRAITS_R575.md','_internal/backend/flame/cycles.py')) {
     if (!(Test-Path (Join-Path $install ("EsportSim/" + $file)))) { throw "Missing $file" }
 }
-Wait-Check 'offline CPU rendering from the extracted archive' {
-    $sample = Invoke-WebRequest -UseBasicParsing -Uri ($origin + $head.image)
-    if ($sample.StatusCode -eq 202) { return $false }
-    return $sample.StatusCode -eq 200 -and $sample.Headers['Content-Type'] -match 'image/png' -and
-        $sample.RawContentLength -gt 10000 -and $sample.Content[0] -eq 137
-} 240
+$coreWithoutDesktop = $false
+if ($CleanCore) {
+    $probe = Start-Process -FilePath (Join-Path $install 'EsportSim/renderer/blender.exe') -ArgumentList '--version' -PassThru -Wait -WindowStyle Hidden
+    $coreWithoutDesktop = $probe.ExitCode -eq -1073741515
+}
+if ($coreWithoutDesktop) {
+    Wait-Check 'explicit unavailable status when Windows system DLLs are absent' {
+        try {
+            $null = Invoke-WebRequest -UseBasicParsing -Uri ($origin + $head.image)
+            return $false
+        } catch {
+            return [int]$_.Exception.Response.StatusCode -eq 503
+        }
+    }
+    Write-Output 'Stock Server Core lacks Blender desktop system DLLs. Portraits reported HTTP 503; continuing the offline career and match checks.'
+} else {
+    Wait-Check 'offline CPU rendering from the extracted archive' {
+        $sample = Invoke-WebRequest -UseBasicParsing -Uri ($origin + $head.image)
+        if ($sample.StatusCode -eq 202) { return $false }
+        return $sample.StatusCode -eq 200 -and $sample.Headers['Content-Type'] -match 'image/png' -and
+            $sample.RawContentLength -gt 10000 -and $sample.Content[0] -eq 137
+    } 240
+    Write-Output 'Packaged CPU renderer returned a full PNG.'
+}
+if ($FullWindows) {
+    Stop-HostInstance $first
+    return
+}
 if ($DesktopBrowser) {
     Test-Lan $origin
     if ($BrowserOnly) {
