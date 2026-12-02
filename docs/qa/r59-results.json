@@ -1,0 +1,1026 @@
+{
+  "build": 26879581,
+  "client": 2000950,
+  "meshVersion": 1,
+  "base": "4c3568cf2e705ceef034f88a93a8770aa1ffc4d1",
+  "environment": {
+    "host": "Debian 13 x86_64, AMD EPYC 9V45",
+    "cpuQuota": 4,
+    "ramLimitGiB": 16,
+    "browser": "Chromium 156.0.8078.79, ANGLE Vulkan SwiftShader",
+    "mobile": "Chromium touch emulation at 390 × 844 CSS pixels, DPR 2",
+    "desktop": "1440 × 1000 CSS pixels, DPR 1",
+    "hardwareGpuTelemetry": null,
+    "python": "3.12.14",
+    "numpy": "2.3.5",
+    "embreex": "4.4.0.post1",
+    "playwright": "1.56.1"
+  },
+  "maps": {
+    "de_ancient": {
+      "geometry": {
+        "normal": {
+          "default/NAV": {
+            "sampled": 1969,
+            "matched": 1949,
+            "physicalOnly": 0,
+            "p95Hammer": 0.45
+          }
+        },
+        "mobile": {
+          "default/NAV": {
+            "sampled": 1969,
+            "matched": 1949,
+            "physicalOnly": 0,
+            "p95Hammer": 0.73
+          }
+        }
+      },
+      "source": {
+        "vpkSha256": "6e54d22ff86709d71843b52febbfe6fcd48633a20b6a2b25c6ffbdf0b796d712",
+        "navSha256": "09cbb2a4568998b72ce504b19352456c20f046fa5b3f165c43bfc38fb7602c8d",
+        "worldPhysicsSha256": "4059e88038080ba3bfc2c06a9c6a4b5d5df28c599b6afcab0a8b6da0ad6016bd",
+        "physicalTriangles": 969064
+      },
+      "packages": {
+        "normal": {
+          "bytes": 2227027,
+          "sha256": "da3796ed7770b7de14dc84937881ff97076702377983fd41a5cb194d6b20977a",
+          "triangles": 368440,
+          "chunks": 20,
+          "meshAndAtlasBytes": 12489240
+        },
+        "mobile": {
+          "bytes": 1815391,
+          "sha256": "95f0ec6120a4f1994d37eb733ac204fd607dcdcfff9a5d39e53867adbfe36ea1",
+          "triangles": 304091,
+          "chunks": 20,
+          "meshAndAtlasBytes": 10173300
+        }
+      },
+      "browser": {
+        "desktop": {
+          "radarTicksPerSec": 9.78,
+          "radarWsBytesPerSec": 358006.9,
+          "loadMs": 1278.66,
+          "fps": 56.38,
+          "p95Ms": 16.8,
+          "browserCpuCores": 1.68,
+          "gpuProcessCpuCores": 1.43,
+          "browserSummedRssMiB": 735.37,
+          "jsHeapMiB": 16.56,
+          "wsBytesPerSec": 424080.41,
+          "ticksPerSec": 10.0,
+          "packageBytes": 2227027
+        },
+        "phone-portrait": {
+          "radarTicksPerSec": 9.96,
+          "radarWsBytesPerSec": 363297.34,
+          "loadMs": 782.03,
+          "fps": 59.72,
+          "p95Ms": 16.8,
+          "browserCpuCores": 0.96,
+          "gpuProcessCpuCores": 0.76,
+          "browserSummedRssMiB": 654.03,
+          "jsHeapMiB": 14.63,
+          "wsBytesPerSec": 387532.91,
+          "ticksPerSec": 10.0,
+          "packageBytes": 1815391
+        }
+      },
+      "native": {
+        "bo1WallS": 3.73,
+        "cpuS": 3.67,
+        "meanTickMs": 0.16,
+        "p95TickMs": 0.33,
+        "p99TickMs": 0.9,
+        "peakMiB": 224.94
+      },
+      "continuation": {
+        "rosterIds": [
+          "r-6377d0fc1413dc31753e",
+          "r-cec78237279ce8b625f7"
+        ],
+        "inputHash": "1bc7bbeefb5227e201e50b01c330ffe96fc104fe1c2c859f1f049c4f6173ae8f",
+        "checkpointHash": "3ab7668eff16f4298c2117e78760f5f8d381cb41ddfc85efabe9c0c417d292a8",
+        "rules": "cs2-bo1.20",
+        "ticks": 19806,
+        "score": [
+          13,
+          5
+        ],
+        "ledgerHash": "f33f8bc10a246b49f39a9e217d49ebed4936730f38ab47bbdd6761d20c90c379",
+        "posesHash": "8f935cee44cbe41fe001de2c4df851c4e0addf0ff1bc218107129071fa7ae7b0",
+        "stateHash": "178c3b14899f12b22bc1e3658221ce507582c22efd5dfab9691a9e0fad88b4c0",
+        "allControlsEqual": true
+      },
+      "projection": {
+        "baseProjectionCpuMs": 0.0423,
+        "projectionCpuMs": 0.0435,
+        "extraFullSnapshotBytes": 430,
+        "projectionEqualExceptPoseV1": true
+      }
+    },
+    "de_anubis": {
+      "geometry": {
+        "normal": {
+          "default/NAV": {
+            "sampled": 2633,
+            "matched": 2581,
+            "physicalOnly": 2,
+            "p95Hammer": 0.35
+          }
+        },
+        "mobile": {
+          "default/NAV": {
+            "sampled": 2633,
+            "matched": 2582,
+            "physicalOnly": 1,
+            "p95Hammer": 0.9
+          }
+        }
+      },
+      "source": {
+        "vpkSha256": "bca91cee11592c65c2869c599769232f29335458376ed90431a013b58c938e07",
+        "navSha256": "5d492f867497cc47a6072fc803fb7b0fcf8f1b99030590e3fbff627c9cba7eeb",
+        "worldPhysicsSha256": "d0af07ac886d2b0cd71a0a9b9c81eb1a13307f9df20dcd8c112c649d25281fc0",
+        "physicalTriangles": 699346
+      },
+      "packages": {
+        "normal": {
+          "bytes": 1283055,
+          "sha256": "027d866a5ddfeca9d7bf4ae7c48424c82c885476dadfaf46f88b665c4874cb2b",
+          "triangles": 195533,
+          "chunks": 23,
+          "meshAndAtlasBytes": 7366092
+        },
+        "mobile": {
+          "bytes": 1102815,
+          "sha256": "052d973e123a408508204d07ffec4516c4dd0b89b9cc7402c3ed7145915d4f4f",
+          "triangles": 168882,
+          "chunks": 23,
+          "meshAndAtlasBytes": 6337224
+        }
+      },
+      "browser": {
+        "desktop": {
+          "radarTicksPerSec": 9.9,
+          "radarWsBytesPerSec": 386177.95,
+          "loadMs": 1000.96,
+          "fps": 55.5,
+          "p95Ms": 16.8,
+          "browserCpuCores": 1.68,
+          "gpuProcessCpuCores": 1.47,
+          "browserSummedRssMiB": 753.52,
+          "jsHeapMiB": 14.27,
+          "wsBytesPerSec": 377679.21,
+          "ticksPerSec": 10.0,
+          "packageBytes": 1283055
+        },
+        "phone-portrait": {
+          "radarTicksPerSec": 9.94,
+          "radarWsBytesPerSec": 470761.35,
+          "loadMs": 480.54,
+          "fps": 56.62,
+          "p95Ms": 16.8,
+          "browserCpuCores": 1.12,
+          "gpuProcessCpuCores": 0.88,
+          "browserSummedRssMiB": 674.41,
+          "jsHeapMiB": 12.81,
+          "wsBytesPerSec": 529038.76,
+          "ticksPerSec": 10.0,
+          "packageBytes": 1102815
+        }
+      },
+      "native": {
+        "bo1WallS": 9.63,
+        "cpuS": 6.39,
+        "meanTickMs": 0.38,
+        "p95TickMs": 0.55,
+        "p99TickMs": 3.06,
+        "peakMiB": 196.32
+      },
+      "continuation": {
+        "rosterIds": [
+          "r-6377d0fc1413dc31753e",
+          "r-cec78237279ce8b625f7"
+        ],
+        "inputHash": "1bc7bbeefb5227e201e50b01c330ffe96fc104fe1c2c859f1f049c4f6173ae8f",
+        "checkpointHash": "c41e634d6a889504e9340acafaf8ed46b9237d571f40ae034162cb0de057fc1c",
+        "rules": "cs2-bo1.20",
+        "ticks": 22185,
+        "score": [
+          13,
+          8
+        ],
+        "ledgerHash": "5b989b901ff0a77cb93d45616085d190381f156979857d49605e5dc2a4f975ec",
+        "posesHash": "34490e816f84169dac732f0ca151e44fe9f8b4b2ba8eb8d1970d1381b53ad37a",
+        "stateHash": "76ee7453cd8272b971d524c3cb01c1b286bedb6ec5aa2293fcb4cf7d1d4e0ed8",
+        "allControlsEqual": true
+      },
+      "projection": {
+        "baseProjectionCpuMs": 0.047,
+        "projectionCpuMs": 0.0499,
+        "extraFullSnapshotBytes": 430,
+        "projectionEqualExceptPoseV1": true
+      }
+    },
+    "de_cache": {
+      "geometry": {
+        "normal": {
+          "default/NAV": {
+            "sampled": 2209,
+            "matched": 2187,
+            "physicalOnly": 1,
+            "p95Hammer": 0.39
+          }
+        },
+        "mobile": {
+          "default/NAV": {
+            "sampled": 2209,
+            "matched": 2187,
+            "physicalOnly": 1,
+            "p95Hammer": 2.0
+          }
+        }
+      },
+      "source": {
+        "vpkSha256": "a53d4294883fb2c51025cfa3d4208fa396494f9492ebd51ea7138e8a231aefcd",
+        "navSha256": "a3dd9d3b9b0be9fa319e7f0ab035238ea7987b9773d21e49d25438e7e8a8b0b2",
+        "worldPhysicsSha256": "57625ccbb5af35c014f22e64fad9f2478a050ab8172e4f259397cc2d69ce187f",
+        "physicalTriangles": 1632487
+      },
+      "packages": {
+        "normal": {
+          "bytes": 2586102,
+          "sha256": "8b17f76ad558e9e847d87e1c7236ca1b9dc63803bbaff620797369ce395e0b6a",
+          "triangles": 442788,
+          "chunks": 24,
+          "meshAndAtlasBytes": 15744564
+        },
+        "mobile": {
+          "bytes": 1937605,
+          "sha256": "710342214ff05c55352245957ce560872de361d787383c25cc4c50b624e84a16",
+          "triangles": 330931,
+          "chunks": 24,
+          "meshAndAtlasBytes": 11869320
+        }
+      },
+      "browser": {
+        "desktop": {
+          "radarTicksPerSec": 9.97,
+          "radarWsBytesPerSec": 397004.48,
+          "loadMs": 1016.08,
+          "fps": 55.14,
+          "p95Ms": 33.3,
+          "browserCpuCores": 1.89,
+          "gpuProcessCpuCores": 1.61,
+          "browserSummedRssMiB": 812.08,
+          "jsHeapMiB": 15.47,
+          "wsBytesPerSec": 512633.94,
+          "ticksPerSec": 10.0,
+          "packageBytes": 2586102
+        },
+        "phone-portrait": {
+          "radarTicksPerSec": 9.96,
+          "radarWsBytesPerSec": 314293.24,
+          "loadMs": 709.67,
+          "fps": 60.0,
+          "p95Ms": 16.8,
+          "browserCpuCores": 0.95,
+          "gpuProcessCpuCores": 0.77,
+          "browserSummedRssMiB": 730.53,
+          "jsHeapMiB": 25.64,
+          "wsBytesPerSec": 329525.1,
+          "ticksPerSec": 10.0,
+          "packageBytes": 1937605
+        }
+      },
+      "native": {
+        "bo1WallS": 6.89,
+        "cpuS": 6.85,
+        "meanTickMs": 0.21,
+        "p95TickMs": 0.4,
+        "p99TickMs": 1.76,
+        "peakMiB": 339.55
+      },
+      "continuation": {
+        "rosterIds": [
+          "r-6377d0fc1413dc31753e",
+          "r-cec78237279ce8b625f7"
+        ],
+        "inputHash": "1bc7bbeefb5227e201e50b01c330ffe96fc104fe1c2c859f1f049c4f6173ae8f",
+        "checkpointHash": "7776bef2776311c5630842e8485feca251d60921ceece933bdb9b63ba56fd5b8",
+        "rules": "cs2-bo1.20",
+        "ticks": 28546,
+        "score": [
+          13,
+          11
+        ],
+        "ledgerHash": "9016c9889259b35ee984d78f4f3ce7f0b0001a910f8b8e765ba7459f091d60a8",
+        "posesHash": "4d2535ceb26ac662a06fcc67ac6a5f582f9d42ad97ec1fdc09f0a0db28a71d4d",
+        "stateHash": "d207c094dc742f8c721ad7ddcea15487e604d0ce9a81d91760fd76fc22b6cbb6",
+        "allControlsEqual": true
+      },
+      "projection": {
+        "baseProjectionCpuMs": 0.0654,
+        "projectionCpuMs": 0.0661,
+        "extraFullSnapshotBytes": 430,
+        "projectionEqualExceptPoseV1": true
+      }
+    },
+    "de_dust2": {
+      "geometry": {
+        "normal": {
+          "default/NAV": {
+            "sampled": 2242,
+            "matched": 2199,
+            "physicalOnly": 2,
+            "p95Hammer": 0.43
+          }
+        },
+        "mobile": {
+          "default/NAV": {
+            "sampled": 2242,
+            "matched": 2199,
+            "physicalOnly": 2,
+            "p95Hammer": 0.88
+          }
+        }
+      },
+      "source": {
+        "vpkSha256": "51d6bb432b6553bfae6c38219a527c5de2464a2b107080f2b8be7d8427ebb885",
+        "navSha256": "64bbc202edae8a92d432368e86948bbee3af9c56555e190dda251d28c64e1ea7",
+        "worldPhysicsSha256": "7b0d34fce1ce65ed17263cd8ed15345bee9bbe48f24ae31af982d22c8e11ba5d",
+        "physicalTriangles": 435685
+      },
+      "packages": {
+        "normal": {
+          "bytes": 1172050,
+          "sha256": "66807591c835c3cfc430769c4836178a2d20271db85859f3d246130f0513f59e",
+          "triangles": 175058,
+          "chunks": 22,
+          "meshAndAtlasBytes": 6530424
+        },
+        "mobile": {
+          "bytes": 1026587,
+          "sha256": "dc30cd746f21ab450cc53cf0e1930ef10e314b7c082120f036bc3a2e28617ebb",
+          "triangles": 152709,
+          "chunks": 22,
+          "meshAndAtlasBytes": 5687820
+        }
+      },
+      "browser": {
+        "desktop": {
+          "radarTicksPerSec": 9.95,
+          "radarWsBytesPerSec": 422125.24,
+          "loadMs": 769.08,
+          "fps": 56.34,
+          "p95Ms": 33.3,
+          "browserCpuCores": 1.82,
+          "gpuProcessCpuCores": 1.6,
+          "browserSummedRssMiB": 833.05,
+          "jsHeapMiB": 18.07,
+          "wsBytesPerSec": 448400.6,
+          "ticksPerSec": 10.28,
+          "packageBytes": 1172050
+        },
+        "phone-portrait": {
+          "radarTicksPerSec": 9.96,
+          "radarWsBytesPerSec": 308105.75,
+          "loadMs": 391.19,
+          "fps": 56.34,
+          "p95Ms": 16.8,
+          "browserCpuCores": 1.07,
+          "gpuProcessCpuCores": 0.85,
+          "browserSummedRssMiB": 734.04,
+          "jsHeapMiB": 25.91,
+          "wsBytesPerSec": 371114.35,
+          "ticksPerSec": 10.27,
+          "packageBytes": 1026587
+        }
+      },
+      "native": {
+        "bo1WallS": 3.42,
+        "cpuS": 3.4,
+        "meanTickMs": 0.16,
+        "p95TickMs": 0.31,
+        "p99TickMs": 0.73,
+        "peakMiB": 143.84
+      },
+      "continuation": {
+        "rosterIds": [
+          "r-6377d0fc1413dc31753e",
+          "r-cec78237279ce8b625f7"
+        ],
+        "inputHash": "1bc7bbeefb5227e201e50b01c330ffe96fc104fe1c2c859f1f049c4f6173ae8f",
+        "checkpointHash": "5c0b1c77b32963c09037c053e17032bba13a2c4e5e36cfb1b1bce009662dd1dc",
+        "rules": "cs2-bo1.20",
+        "ticks": 18159,
+        "score": [
+          13,
+          4
+        ],
+        "ledgerHash": "3060fd39afb76350c962fc3e27decd097611c2590f7baab16e875e9926f696ca",
+        "posesHash": "570743f0787bc6ce3c9fd71efcbd7fbda9fec692310e353d248adb084430ec1c",
+        "stateHash": "ac11f3eaeebbf62ec23a55065fb77ebd3232274e62c80a408ab1bb705ab18ce5",
+        "allControlsEqual": true
+      },
+      "projection": {
+        "baseProjectionCpuMs": 0.0524,
+        "projectionCpuMs": 0.0532,
+        "extraFullSnapshotBytes": 424,
+        "projectionEqualExceptPoseV1": true
+      }
+    },
+    "de_inferno": {
+      "geometry": {
+        "normal": {
+          "default/NAV": {
+            "sampled": 2739,
+            "matched": 2646,
+            "physicalOnly": 2,
+            "p95Hammer": 0.5
+          },
+          "default/Apartments": {
+            "sampled": 3,
+            "matched": 3,
+            "physicalOnly": 0,
+            "p95Hammer": 0.08
+          }
+        },
+        "mobile": {
+          "default/NAV": {
+            "sampled": 2739,
+            "matched": 2646,
+            "physicalOnly": 2,
+            "p95Hammer": 0.77
+          },
+          "default/Apartments": {
+            "sampled": 3,
+            "matched": 3,
+            "physicalOnly": 0,
+            "p95Hammer": 0.08
+          }
+        }
+      },
+      "source": {
+        "vpkSha256": "21b8b4f47b267a31904c628f3b6e444c0cbc52e6fc1fde82a09104c82a9c6bc1",
+        "navSha256": "c2e539bf49810cfd6c478676374d7d3c980b9108afcca70a246e0bd5fce3adc7",
+        "worldPhysicsSha256": "76d45312adf4817d69bd258832e5161ce742eb40baf3dcf88a9c4c94170b77d8",
+        "physicalTriangles": 2774385
+      },
+      "packages": {
+        "normal": {
+          "bytes": 4586516,
+          "sha256": "ee6d12f87771df572a28d0c5fc8c75be00561ab9d02b0b1d7e868520a1c4f61a",
+          "triangles": 793650,
+          "chunks": 21,
+          "meshAndAtlasBytes": 26608716
+        },
+        "mobile": {
+          "bytes": 3657082,
+          "sha256": "6baadab2193ee6055de13255d523a11c034573df1db0f22f0a7b149cf44dc4b7",
+          "triangles": 634297,
+          "chunks": 21,
+          "meshAndAtlasBytes": 21187668
+        }
+      },
+      "browser": {
+        "desktop": {
+          "radarTicksPerSec": 9.97,
+          "radarWsBytesPerSec": 424824.0,
+          "loadMs": 1154.45,
+          "fps": 56.37,
+          "p95Ms": 33.3,
+          "browserCpuCores": 1.74,
+          "gpuProcessCpuCores": 1.48,
+          "browserSummedRssMiB": 940.94,
+          "jsHeapMiB": 22.15,
+          "wsBytesPerSec": 618542.48,
+          "ticksPerSec": 10.28,
+          "packageBytes": 4586516
+        },
+        "phone-portrait": {
+          "radarTicksPerSec": 10.23,
+          "radarWsBytesPerSec": 588037.46,
+          "loadMs": 690.89,
+          "fps": 59.72,
+          "p95Ms": 16.8,
+          "browserCpuCores": 0.96,
+          "gpuProcessCpuCores": 0.76,
+          "browserSummedRssMiB": 809.17,
+          "jsHeapMiB": 25.3,
+          "wsBytesPerSec": 571380.42,
+          "ticksPerSec": 10.0,
+          "packageBytes": 3657082
+        }
+      },
+      "native": {
+        "bo1WallS": 5.69,
+        "cpuS": 5.67,
+        "meanTickMs": 0.19,
+        "p95TickMs": 0.46,
+        "p99TickMs": 1.29,
+        "peakMiB": 540.17
+      },
+      "continuation": {
+        "rosterIds": [
+          "r-6377d0fc1413dc31753e",
+          "r-cec78237279ce8b625f7"
+        ],
+        "inputHash": "1bc7bbeefb5227e201e50b01c330ffe96fc104fe1c2c859f1f049c4f6173ae8f",
+        "checkpointHash": "80e033e866bf6520cd8e322ef2946357bca86acc5849d794a34b6d66779b418f",
+        "rules": "cs2-bo1.20",
+        "ticks": 22608,
+        "score": [
+          13,
+          9
+        ],
+        "ledgerHash": "591a7d01e0c12c0e1c04fe58164dae8999c820f9b3152d99c8aa5002578ca90e",
+        "posesHash": "fc32d2af3f11576a31dbbbf73855780f210f5eaab82d6e31c346e98b6eae22ec",
+        "stateHash": "492826a1484099a557c4efc7ba4780a29dd2fc915c10585e1a494d969a0d9c83",
+        "allControlsEqual": true
+      },
+      "projection": {
+        "baseProjectionCpuMs": 0.0426,
+        "projectionCpuMs": 0.0437,
+        "extraFullSnapshotBytes": 430,
+        "projectionEqualExceptPoseV1": true
+      }
+    },
+    "de_mirage": {
+      "geometry": {
+        "normal": {
+          "default/NAV": {
+            "sampled": 2544,
+            "matched": 2425,
+            "physicalOnly": 3,
+            "p95Hammer": 0.36
+          }
+        },
+        "mobile": {
+          "default/NAV": {
+            "sampled": 2544,
+            "matched": 2424,
+            "physicalOnly": 4,
+            "p95Hammer": 1.02
+          }
+        }
+      },
+      "source": {
+        "vpkSha256": "e66cdf1ae6a976f6f6ba510a2addd04b25a4c1cfd811f51f1ef13f0954e6e350",
+        "navSha256": "2ba8608994c178dc5ff2553fefdd2a8473aadd0e0b09b8004201e1fa578bb0bd",
+        "worldPhysicsSha256": "a1afe9f1b7b628d5ed52fb915bf53fb972fd49fd9056a18da028775adcc3b097",
+        "physicalTriangles": 140391
+      },
+      "packages": {
+        "normal": {
+          "bytes": 558879,
+          "sha256": "02948d5bfc02856aacacae1929ac4e46d9901f255c4945a0d8849425a3fa4775",
+          "triangles": 68200,
+          "chunks": 23,
+          "meshAndAtlasBytes": 3315576
+        },
+        "mobile": {
+          "bytes": 510215,
+          "sha256": "d7db049017a8ce78a9bcc47e94f96955bdf5096433a4b5fc615b955beb636808",
+          "triangles": 61985,
+          "chunks": 23,
+          "meshAndAtlasBytes": 3045516
+        }
+      },
+      "browser": {
+        "desktop": {
+          "radarTicksPerSec": 9.96,
+          "radarWsBytesPerSec": 302666.87,
+          "loadMs": 635.11,
+          "fps": 58.59,
+          "p95Ms": 16.8,
+          "browserCpuCores": 1.72,
+          "gpuProcessCpuCores": 1.52,
+          "browserSummedRssMiB": 920.11,
+          "jsHeapMiB": 26.24,
+          "wsBytesPerSec": 295466.14,
+          "ticksPerSec": 10.0,
+          "packageBytes": 558879
+        },
+        "phone-portrait": {
+          "radarTicksPerSec": 9.91,
+          "radarWsBytesPerSec": 350626.95,
+          "loadMs": 263.73,
+          "fps": 59.44,
+          "p95Ms": 16.8,
+          "browserCpuCores": 1.04,
+          "gpuProcessCpuCores": 0.84,
+          "browserSummedRssMiB": 792.19,
+          "jsHeapMiB": 19.88,
+          "wsBytesPerSec": 378825.02,
+          "ticksPerSec": 9.99,
+          "packageBytes": 510215
+        }
+      },
+      "native": {
+        "bo1WallS": 6.46,
+        "cpuS": 6.44,
+        "meanTickMs": 0.22,
+        "p95TickMs": 0.37,
+        "p99TickMs": 2.42,
+        "peakMiB": 129.93
+      },
+      "continuation": {
+        "rosterIds": [
+          "r-6377d0fc1413dc31753e",
+          "r-cec78237279ce8b625f7"
+        ],
+        "inputHash": "1bc7bbeefb5227e201e50b01c330ffe96fc104fe1c2c859f1f049c4f6173ae8f",
+        "checkpointHash": "de81e92a7b7c84f5704541f13a00740173dff05bbfde9f60457a9588c3368393",
+        "rules": "cs2-bo1.20",
+        "ticks": 27016,
+        "score": [
+          13,
+          11
+        ],
+        "ledgerHash": "26594a5a0b326d55321f8e7f2250f124797bbeca3b343724291c71829720ce8e",
+        "posesHash": "c755f7abf04d7b91e0bd8906801582ba3110ebd2864105e5dea07c8cf882dcdf",
+        "stateHash": "5cdb82e575a21796110e6974d1c201a89e18891bb0a96350c1f598ce13776e4a",
+        "allControlsEqual": true
+      },
+      "projection": {
+        "baseProjectionCpuMs": 0.0426,
+        "projectionCpuMs": 0.0443,
+        "extraFullSnapshotBytes": 430,
+        "projectionEqualExceptPoseV1": true
+      }
+    },
+    "de_nuke": {
+      "geometry": {
+        "normal": {
+          "default/NAV": {
+            "sampled": 2483,
+            "matched": 2376,
+            "physicalOnly": 3,
+            "p95Hammer": 0.16
+          },
+          "lower/NAV": {
+            "sampled": 557,
+            "matched": 508,
+            "physicalOnly": 0,
+            "p95Hammer": 0.18
+          }
+        },
+        "mobile": {
+          "default/NAV": {
+            "sampled": 2483,
+            "matched": 2377,
+            "physicalOnly": 2,
+            "p95Hammer": 1.93
+          },
+          "lower/NAV": {
+            "sampled": 557,
+            "matched": 508,
+            "physicalOnly": 0,
+            "p95Hammer": 1.49
+          }
+        }
+      },
+      "source": {
+        "vpkSha256": "ab56860b13c86ead3f0f17f1488e4cec44ac0208dbfdda9f1fecb5d5e769d4a7",
+        "navSha256": "f331ebc7830b910bd8405e6c5ff4512937c8c7917ffc6b37fb6fc3a078a49b57",
+        "worldPhysicsSha256": "70a547ef00a8424ada31bcd7e04754f04047fd92cc7ac4aea4c5909eadd03985",
+        "physicalTriangles": 193360
+      },
+      "packages": {
+        "normal": {
+          "bytes": 812635,
+          "sha256": "db151ada3c98f39c89cbf12b837891fa8f83c0c0e8afd9f3db7e9e415a5cdd08",
+          "triangles": 118547,
+          "chunks": 30,
+          "meshAndAtlasBytes": 5445528
+        },
+        "mobile": {
+          "bytes": 685606,
+          "sha256": "d18f61a218eba6484d61886f40cc3251435e427c490009f8ff5c111d087f8b7b",
+          "triangles": 100048,
+          "chunks": 30,
+          "meshAndAtlasBytes": 4727928
+        }
+      },
+      "browser": {
+        "desktop": {
+          "radarTicksPerSec": 9.95,
+          "radarWsBytesPerSec": 293010.63,
+          "loadMs": 602.36,
+          "fps": 58.3,
+          "p95Ms": 16.7,
+          "browserCpuCores": 1.75,
+          "gpuProcessCpuCores": 1.53,
+          "browserSummedRssMiB": 964.96,
+          "jsHeapMiB": 29.23,
+          "wsBytesPerSec": 309074.38,
+          "ticksPerSec": 10.0,
+          "packageBytes": 812635
+        },
+        "phone-portrait": {
+          "radarTicksPerSec": 9.94,
+          "radarWsBytesPerSec": 365852.73,
+          "loadMs": 434.91,
+          "fps": 46.43,
+          "p95Ms": 50,
+          "browserCpuCores": 1.56,
+          "gpuProcessCpuCores": 1.38,
+          "browserSummedRssMiB": 818.41,
+          "jsHeapMiB": 29.08,
+          "wsBytesPerSec": 372268.66,
+          "ticksPerSec": 10.28,
+          "packageBytes": 685606
+        }
+      },
+      "native": {
+        "bo1WallS": 6.41,
+        "cpuS": 6.39,
+        "meanTickMs": 0.28,
+        "p95TickMs": 0.59,
+        "p99TickMs": 3.06,
+        "peakMiB": 139.8
+      },
+      "continuation": {
+        "rosterIds": [
+          "r-6377d0fc1413dc31753e",
+          "r-cec78237279ce8b625f7"
+        ],
+        "inputHash": "1bc7bbeefb5227e201e50b01c330ffe96fc104fe1c2c859f1f049c4f6173ae8f",
+        "checkpointHash": "d496b8ba709ab415597e17e0a720c69b2f4c8db761d7eeaf2d707c175ae60659",
+        "rules": "cs2-bo1.20",
+        "ticks": 20970,
+        "score": [
+          13,
+          9
+        ],
+        "ledgerHash": "0d4798a9e8925a3160423f4aab4e9cb51571f66067cd52464078a72a054778be",
+        "posesHash": "ad64251c5428981d1f15ccb63521ce1e7107a2fb78c20061faf643d80af18d7a",
+        "stateHash": "b6ff1de7da9b9d56f21b7e77cf1bfebe1862133b594d499932ea13576377bd7d",
+        "allControlsEqual": true
+      },
+      "projection": {
+        "baseProjectionCpuMs": 0.0456,
+        "projectionCpuMs": 0.0439,
+        "extraFullSnapshotBytes": 430,
+        "projectionEqualExceptPoseV1": true
+      }
+    },
+    "de_train": {
+      "geometry": {
+        "normal": {
+          "default/NAV": {
+            "sampled": 266,
+            "matched": 255,
+            "physicalOnly": 1,
+            "p95Hammer": 0.49
+          },
+          "lower/NAV": {
+            "sampled": 1888,
+            "matched": 1828,
+            "physicalOnly": 2,
+            "p95Hammer": 0.57
+          }
+        },
+        "mobile": {
+          "default/NAV": {
+            "sampled": 266,
+            "matched": 255,
+            "physicalOnly": 1,
+            "p95Hammer": 1.09
+          },
+          "lower/NAV": {
+            "sampled": 1888,
+            "matched": 1828,
+            "physicalOnly": 2,
+            "p95Hammer": 1.71
+          }
+        }
+      },
+      "source": {
+        "vpkSha256": "25ce48e473486bd7057b297cc1b6bf9ff239dc08fd161ddb1fd7e5f7aab47732",
+        "navSha256": "a3bcc607b918ed00b6f9d83bb65e6c74e1ba8fd39c0201ab2d0078565d9476e1",
+        "worldPhysicsSha256": "e432fabbe45bbbf4af0c599bbfb310b2bac93fb735a558495a72744575f72abf",
+        "physicalTriangles": 1595844
+      },
+      "packages": {
+        "normal": {
+          "bytes": 3021219,
+          "sha256": "51ccce3c4e2dbf8ccdf160ec01d91d38ba3582c906e23d5d83ead92337f9bdba",
+          "triangles": 503718,
+          "chunks": 24,
+          "meshAndAtlasBytes": 17943984
+        },
+        "mobile": {
+          "bytes": 2304635,
+          "sha256": "c749e4331bf3ea2adca58c18dd7fa935d00b14b142b20f609fd6a5554f7b5480",
+          "triangles": 385230,
+          "chunks": 24,
+          "meshAndAtlasBytes": 13835376
+        }
+      },
+      "browser": {
+        "desktop": {
+          "radarTicksPerSec": 9.96,
+          "radarWsBytesPerSec": 340465.91,
+          "loadMs": 838.73,
+          "fps": 60.0,
+          "p95Ms": 16.7,
+          "browserCpuCores": 1.58,
+          "gpuProcessCpuCores": 1.38,
+          "browserSummedRssMiB": 1071.05,
+          "jsHeapMiB": 28.45,
+          "wsBytesPerSec": 327178.13,
+          "ticksPerSec": 10.28,
+          "packageBytes": 3021219
+        },
+        "phone-portrait": {
+          "radarTicksPerSec": 9.96,
+          "radarWsBytesPerSec": 304733.54,
+          "loadMs": 728.95,
+          "fps": 58.18,
+          "p95Ms": 16.7,
+          "browserCpuCores": 0.97,
+          "gpuProcessCpuCores": 0.78,
+          "browserSummedRssMiB": 866.35,
+          "jsHeapMiB": 18.94,
+          "wsBytesPerSec": 469082.01,
+          "ticksPerSec": 11.14,
+          "packageBytes": 2304635
+        }
+      },
+      "native": {
+        "bo1WallS": 6.8,
+        "cpuS": 6.15,
+        "meanTickMs": 0.27,
+        "p95TickMs": 0.56,
+        "p99TickMs": 1.63,
+        "peakMiB": 323.77
+      },
+      "continuation": {
+        "rosterIds": [
+          "r-6377d0fc1413dc31753e",
+          "r-cec78237279ce8b625f7"
+        ],
+        "inputHash": "1bc7bbeefb5227e201e50b01c330ffe96fc104fe1c2c859f1f049c4f6173ae8f",
+        "checkpointHash": "978d30841ef9dde0b083e58438c0a93d37b8b0fc764e5f774de9cdc061808c96",
+        "rules": "cs2-bo1.20",
+        "ticks": 22328,
+        "score": [
+          9,
+          13
+        ],
+        "ledgerHash": "7eca0c9b3df83ccbfaaa14f4b6fc92b59b6b9f0447d38eb8fa3cb78aec55a4d2",
+        "posesHash": "0bd1b6d108e8539fc71e10f228c5f0aa983df67a4668abc3836ad22bdad1446b",
+        "stateHash": "d5d5ebc96676bc21dbb3ed335122dec6b9fdc98555fc3d0c5cfd3ab7c52ffe55",
+        "allControlsEqual": true
+      },
+      "projection": {
+        "baseProjectionCpuMs": 0.0432,
+        "projectionCpuMs": 0.0439,
+        "extraFullSnapshotBytes": 430,
+        "projectionEqualExceptPoseV1": true
+      }
+    },
+    "de_vertigo": {
+      "geometry": {
+        "normal": {
+          "default/NAV": {
+            "sampled": 1292,
+            "matched": 1177,
+            "physicalOnly": 2,
+            "p95Hammer": 0.31
+          },
+          "lower/NAV": {
+            "sampled": 813,
+            "matched": 755,
+            "physicalOnly": 1,
+            "p95Hammer": 0.36
+          }
+        },
+        "mobile": {
+          "default/NAV": {
+            "sampled": 1292,
+            "matched": 1177,
+            "physicalOnly": 2,
+            "p95Hammer": 2.0
+          },
+          "lower/NAV": {
+            "sampled": 813,
+            "matched": 755,
+            "physicalOnly": 1,
+            "p95Hammer": 2.0
+          }
+        }
+      },
+      "source": {
+        "vpkSha256": "77b0afd6d2f3332255cc5bceb9377e6ce8413ae0955106242ee2927e734cdac4",
+        "navSha256": "efca544d49be608d6017908ef083be1e11ec8a5e819da40808210268da9d6890",
+        "worldPhysicsSha256": "052b65b878f0841261ac3ad7883bea17f702f1833978ad5c0f7b14a4bd250b7c",
+        "physicalTriangles": 216678
+      },
+      "packages": {
+        "normal": {
+          "bytes": 788474,
+          "sha256": "bad160b443fab4fd4f6e321b520f40bfb3c8eba7f5ca265a8889103fe84eccc9",
+          "triangles": 112425,
+          "chunks": 24,
+          "meshAndAtlasBytes": 5191164
+        },
+        "mobile": {
+          "bytes": 666187,
+          "sha256": "f0f2f2d192d97ef1ec026705da8a3f38cc185edfddafc5387289e12425a2bf50",
+          "triangles": 94212,
+          "chunks": 24,
+          "meshAndAtlasBytes": 4468824
+        }
+      },
+      "browser": {
+        "desktop": {
+          "radarTicksPerSec": 9.97,
+          "radarWsBytesPerSec": 456646.33,
+          "loadMs": 442.38,
+          "fps": 59.72,
+          "p95Ms": 16.8,
+          "browserCpuCores": 1.76,
+          "gpuProcessCpuCores": 1.52,
+          "browserSummedRssMiB": 1076.94,
+          "jsHeapMiB": 23.22,
+          "wsBytesPerSec": 475934.38,
+          "ticksPerSec": 10.0,
+          "packageBytes": 788474
+        },
+        "phone-portrait": {
+          "radarTicksPerSec": 9.96,
+          "radarWsBytesPerSec": 380358.6,
+          "loadMs": 389.34,
+          "fps": 59.72,
+          "p95Ms": 16.7,
+          "browserCpuCores": 0.99,
+          "gpuProcessCpuCores": 0.82,
+          "browserSummedRssMiB": 874.11,
+          "jsHeapMiB": 29.46,
+          "wsBytesPerSec": 370476.54,
+          "ticksPerSec": 10.27,
+          "packageBytes": 666187
+        }
+      },
+      "native": {
+        "bo1WallS": 7.89,
+        "cpuS": 6.35,
+        "meanTickMs": 0.31,
+        "p95TickMs": 0.5,
+        "p99TickMs": 1.68,
+        "peakMiB": 128.6
+      },
+      "continuation": {
+        "rosterIds": [
+          "r-6377d0fc1413dc31753e",
+          "r-cec78237279ce8b625f7"
+        ],
+        "inputHash": "1bc7bbeefb5227e201e50b01c330ffe96fc104fe1c2c859f1f049c4f6173ae8f",
+        "checkpointHash": "0ce59d10b66a9719a5d4bca6c462fcff4342f3db261554f5ee8f473bb7d037b5",
+        "rules": "cs2-bo1.20",
+        "ticks": 23378,
+        "score": [
+          13,
+          11
+        ],
+        "ledgerHash": "4a030695d383dd8a7c6591c4ca1e5a65416f20fbd7aa6174af7163b020891ddb",
+        "posesHash": "7f1aead8cc288baca9300953ce6e91e6b30d8456ae438af3853a80f18439e5ff",
+        "stateHash": "99f684b03c253d1554af8377792fa97031665d571af57401e19e2ab0f5d85fbf",
+        "allControlsEqual": true
+      },
+      "projection": {
+        "baseProjectionCpuMs": 0.0477,
+        "projectionCpuMs": 0.0485,
+        "extraFullSnapshotBytes": 428,
+        "projectionEqualExceptPoseV1": true
+      }
+    }
+  },
+  "coldMirageSeconds": 4.23,
+  "nativeAndOfflineSeed": 53,
+  "validation": {
+    "bo1Maps": 9,
+    "bo1Ticks": 204996,
+    "checkpointTick": 150,
+    "repeatedWithIdenticalControls": 9,
+    "geometrySamplesPerLod": 21635,
+    "playbackAndTacticalBrowserScenariosPassed": 43,
+    "deviceSpecificScenariosSkipped": 12,
+    "pytestTacticalAndSeries": 14,
+    "pytestInstalledMapExhibitions": 9,
+    "mapBrowserCases": 18,
+    "standaloneWithoutExternalRequests": [
+      "de_mirage",
+      "de_nuke",
+      "de_inferno"
+    ],
+    "realMobileHardwareTested": false,
+    "windowsPackageLaunched": false
+  }
+}
