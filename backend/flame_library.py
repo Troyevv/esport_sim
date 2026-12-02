@@ -37,6 +37,8 @@ def appearance(pid, row, asof, staff):
 
 class FlameLibrary:
     def __init__(self, library):
+        from .flame.worker import StudioProcess
+        self.process = StudioProcess()
         self.library = library
         self.root = library.path.with_suffix(".flame")
         self.root.mkdir(exist_ok=True)
@@ -157,7 +159,7 @@ class FlameLibrary:
         return wardrobe.signature([VERSION, person, cut, fit])
 
     def status(self):
-        from .flame.render import blender_path
+        from .flame.render import available
 
         with closing(self.library.connection()) as db:
             ready, queued, failed = (
@@ -166,7 +168,7 @@ class FlameLibrary:
                 FROM flame_work""").fetchone()
             )
         return dict(
-            available=bool(blender_path()) and not self.runtime_error, ready=ready, queued=queued, failed=failed
+            available=available() and not self.runtime_error, ready=ready, queued=queued, failed=failed
         )
 
     def resume(self):
@@ -189,12 +191,13 @@ class FlameLibrary:
 
     def close(self):
         self.stop.set()
+        self.process.close()
         self.wake.set()
         if self.worker:
             self.worker.join()
 
     def run(self):
-        from .flame.render import render, recipe, blender_path, RendererUnavailable
+        from .flame.render import recipe, available, RendererUnavailable
 
         with closing(self.library.connection()) as db:
             while not self.stop.is_set():
@@ -206,7 +209,7 @@ class FlameLibrary:
                     "SELECT id,person,cut,fit FROM flame_work WHERE priority<99 AND retry<=? ORDER BY priority,rowid LIMIT 1",
                     (time.time(),),
                 ).fetchone()
-                if not task or not blender_path():
+                if not task or not available():
                     self.wake.wait(20)
                     continue
                 key, person, cut, fit = task
@@ -226,13 +229,12 @@ class FlameLibrary:
                             shared = self.root / (
                                 "identity-" + wardrobe.signature([VERSION, person])
                             )
-                            info = render(
+                            info = self.process.render(
                                 tmp,
                                 spec,
                                 cut,
                                 json.loads(fit),
                                 shared=shared,
-                                cancel=self.stop,
                             )
                             ready = tmp / "plate"
                             ready.mkdir()
@@ -262,7 +264,7 @@ class FlameLibrary:
                     )
 
     def frame(self, person, edition, team, custom, fit, staff, focus=False):
-        from .flame.render import blender_path
+        from .flame.render import available
 
         with closing(self.library.connection()) as db:
             if not db.execute(
@@ -303,8 +305,8 @@ class FlameLibrary:
             if not (plate / "base.png").exists():
                 if self.runtime_error and time.monotonic() < self.runtime_retry:
                     return 503, self.runtime_error
-                if not blender_path():
-                    return 503, "Для локального рендера требуется Blender 4.x"
+                if not available():
+                    return 503, "Для локального рендера требуется нативный модуль портретов"
                 db.execute(
                     """INSERT INTO flame_work(id,person,cut,fit,priority) VALUES (?,?,?,?,?)
                     ON CONFLICT(id) DO UPDATE SET priority=min(flame_work.priority,excluded.priority)""",

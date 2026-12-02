@@ -30,8 +30,6 @@ jobs:
       - name: Type-check and build
         working-directory: frontend
         run: npm run build
-      - name: Install verified CPU portrait renderer
-        run: python -m tools.ci_blender
       - name: Engine, persistence and network contracts
         run: python -m pytest -q
       - name: Headless scenario

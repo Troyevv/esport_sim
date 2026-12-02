@@ -8,7 +8,7 @@ cv2.setNumThreads(1)
 
 
 def finish(raw, style):
-    rgba = np.asarray(Image.open(raw).convert("RGBA"))
+    rgba = np.asarray(raw if isinstance(raw, Image.Image) else Image.open(raw).convert("RGBA"))
     h, w = rgba.shape[:2]
     y, x = np.mgrid[:h, :w]
     u = x / w
