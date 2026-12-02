@@ -1,0 +1,325 @@
+#include "rays.hpp"
+#include "studio.hpp"
+#include <atomic>
+#include <chrono>
+#include <filesystem>
+#include <pybind11/numpy.h>
+#include <pybind11/stl.h>
+#include <pybind11/stl/filesystem.h>
+#include <string>
+#include <thread>
+
+namespace py = pybind11;
+template <class T>
+using Array = py::array_t<T, py::array::c_style | py::array::forcecast>;
+using Clock = std::chrono::steady_clock;
+struct Vertex {
+  Vec p, normal;
+  float u, v, frontal, planes, scalp, beard, density;
+};
+struct Surface {
+  Vec p, n;
+  float u, v, frontal, planes, scalp, beard, density;
+  int mat;
+};
+struct Scene {
+  std::vector<Vertex> vertices;
+  std::vector<esport::Face> faces;
+  std::vector<uint8_t> materials;
+  std::array<Texture, 8> tex;
+  std::array<Vec, 28> colors;
+  float scalp_tint, beard_tint;
+  std::unique_ptr<esport::TriangleScene> bvh;
+
+  bool trace(Vec origin, Vec dir, float distance, uint32_t seed,
+             Surface &out) const {
+    RTCRayHit ray{};
+    ray.ray.org_x = origin.x;
+    ray.ray.org_y = origin.y;
+    ray.ray.org_z = origin.z;
+    ray.ray.dir_x = dir.x;
+    ray.ray.dir_y = dir.y;
+    ray.ray.dir_z = dir.z;
+    ray.ray.tnear = .00004f;
+    ray.ray.mask = 1;
+    for (int layer = 0; layer < 20; ++layer) {
+      ray.ray.tfar = distance;
+      bvh->intersect({&ray, 1});
+      if (ray.hit.geomID == RTC_INVALID_GEOMETRY_ID)
+        return false;
+      const auto idx = ray.hit.primID;
+      const auto [ia, ib, ic] = faces[idx];
+      const auto &a = vertices[ia], &b = vertices[ib], &c = vertices[ic];
+      float t = ray.hit.u, s = ray.hit.v, r = 1 - t - s;
+      auto at = [&](auto field) {
+        return a.*field * r + b.*field * t + c.*field * s;
+      };
+      int mat = materials[idx];
+      float u = at(&Vertex::u), v = at(&Vertex::v);
+      if (mat == 18 && tex[3].sample(u, v)[3] * at(&Vertex::density) <
+                           random01(seed + idx)) {
+        ray.ray.tnear = ray.ray.tfar + .000012f;
+        continue;
+      }
+      Vec normal = unit(at(&Vertex::normal));
+      if (dot(normal, dir) > 0)
+        normal = normal * (-1);
+      out = {origin + dir * ray.ray.tfar,
+             normal,
+             u,
+             v,
+             at(&Vertex::frontal),
+             at(&Vertex::planes),
+             at(&Vertex::scalp),
+             at(&Vertex::beard),
+             at(&Vertex::density),
+             mat};
+      return true;
+    }
+    return false;
+  }
+
+  Vec shade(const Surface &hit, Vec view, uint32_t seed) const {
+    const int mat = hit.mat;
+    Vec n = hit.n, base = colors[mat];
+    float roughness = .63f;
+    bool painted = mat == 0 || mat == 3 || mat == 4 || mat == 8;
+    if (mat == 0) {
+      base = mix(base, linear(rgb(tex[0].sample(hit.u, hit.v))), hit.frontal);
+      base = mix(base, colors[26], hit.scalp * scalp_tint);
+      base = mix(base, colors[27],
+                 hit.beard * beard_tint * (1 - tex[4].sample(hit.u, hit.v)[0]));
+      roughness = tex[5].sample(hit.u, hit.v)[0];
+      float dx = 1.f / tex[7].w, dy = 1.f / tex[7].h;
+      float relief_x = tex[7].sample(hit.u + dx, hit.v)[0] -
+                       tex[7].sample(hit.u - dx, hit.v)[0];
+      float relief_y = tex[7].sample(hit.u, hit.v + dy)[0] -
+                       tex[7].sample(hit.u, hit.v - dy)[0];
+      n = unit(n + Vec{-.24f * relief_x, .24f * relief_y, 0} * hit.frontal);
+    } else if (mat == 1 || mat == 2) {
+      base = linear(rgb(tex[1].sample(hit.u, hit.v)));
+      roughness = .21f;
+    } else if (mat == 3) {
+      base = linear(rgb(tex[2].sample(hit.u, hit.v)));
+      roughness = .77f;
+      float dx = 1.f / tex[6].w, dy = 1.f / tex[6].h;
+      float x = tex[6].sample(hit.u + dx, hit.v)[0] -
+                tex[6].sample(hit.u - dx, hit.v)[0];
+      float y = tex[6].sample(hit.u, hit.v + dy)[0] -
+                tex[6].sample(hit.u, hit.v - dy)[0];
+      n = unit(n + Vec{-2.15f * x, 2.15f * y, 0});
+    } else if (mat == 18) {
+      auto texel = linear(rgb(tex[3].sample(hit.u, hit.v)));
+      float lum = dot(texel, {.2126f, .7152f, .0722f});
+      base = ramp(lum, std::array{0.f, .43f, .78f, 1.f},
+                  std::array{colors[22], colors[23], colors[24], colors[25]});
+      roughness = .72f;
+    }
+    float incidence = sat((dot(n, {-.56f, .53f, .63f}) + .65f) / 1.65f);
+    if (painted) {
+      constexpr std::array<float, 8> steps{0,   .34, .37, .51,
+                                           .54, .69, .72, .95};
+      constexpr std::array<Vec, 8> tones{{{.33, .32, .40},
+                                          {.47, .43, .49},
+                                          {.58, .49, .49},
+                                          {.63, .51, .48},
+                                          {.82, .68, .60},
+                                          {.84, .74, .68},
+                                          {1, .94, .84},
+                                          {1, 1, .96}}};
+      base = base * mix({1, 1, 1}, ramp(incidence, steps, tones), .36f);
+    }
+    Vec origin = hit.p + n * .00012f;
+    Vec tangent =
+        unit(cross(n, std::abs(n.y) < .9f ? Vec{0, 1, 0} : Vec{1, 0, 0}));
+    Vec bitangent = cross(n, tangent);
+    float a = 6.2831853f * random01(seed + 71),
+          r = std::sqrt(random01(seed + 123));
+    Vec ambient_dir = tangent * (r * std::cos(a)) +
+                      bitangent * (r * std::sin(a)) + n * std::sqrt(1 - r * r);
+    Surface blocker{};
+    bool occluded = trace(origin, ambient_dir, .065f, seed + 291, blocker);
+    Vec irradiance = Vec{.53f, .65f, .73f} * (occluded ? .065f : .23f);
+    Vec highlight{};
+    for (size_t i = 0; i < lights.size(); ++i) {
+      const auto &light = lights[i];
+      Vec axial = unit(Vec{0, -.02f, 0} - light.pos);
+      Vec across = unit(cross(axial, {0, 1, 0}));
+      float rad = light.radius * std::sqrt(random01(seed + 1009 * i + 1));
+      float ang = 6.2831853f * random01(seed + 1009 * i + 2);
+      Vec to_light = light.pos + across * (rad * std::cos(ang)) +
+                     cross(axial, across) * (rad * std::sin(ang)) - hit.p;
+      float d = std::sqrt(dot(to_light, to_light));
+      Vec l = to_light * (1 / d);
+      float cosine = std::max(0.f, dot(n, l));
+      if (cosine <= 0 || trace(origin, l, d, seed + 239 * i + 1000, blocker))
+        continue;
+      float intensity =
+          light.power * std::max(0.f, -dot(axial, l)) / (9.8696044f * d * d);
+      irradiance = irradiance + light.color * (intensity * cosine);
+      Vec half = unit(l + view);
+      float exponent = std::clamp(
+          2.f / std::pow(std::max(.18f, roughness), 4.f) - 2.f, 2.f, 650.f);
+      float spec = (mat == 1 || mat == 2)
+                       ? .022f
+                       : ((mat == 18 || mat >= 14) ? .004f : .010f);
+      highlight =
+          highlight +
+          light.color * (spec * intensity * cosine * (exponent + 2) * .125f *
+                         std::pow(std::max(0.f, dot(n, half)), exponent));
+    }
+    Vec result = base * irradiance + highlight;
+    if (painted) {
+      constexpr std::array<float, 9> stops{.02, .36,  .375, .52, .535,
+                                           .70, .715, .84,  .851};
+      constexpr std::array<Vec, 9> pigment{{{.20, .23, .32},
+                                            {.28, .26, .33},
+                                            {.49, .36, .38},
+                                            {.56, .39, .38},
+                                            {.79, .57, .48},
+                                            {.85, .63, .51},
+                                            {1, .83, .66},
+                                            {1, .86, .72},
+                                            {1, .98, .91}}};
+      if (mat == 0)
+        incidence = .61f * incidence + .39f * hit.planes;
+      result =
+          mix(result, base * ramp(incidence, stops, pigment) * 1.35f, .21f);
+    }
+    return result;
+  }
+};
+
+py::tuple render(const std::filesystem::path &library, Array<float> points,
+                 Array<int32_t> indices, Array<uint8_t> materials,
+                 Array<float> attributes, py::list textures,
+                 Array<float> palette, float scalp, float beard, float camera_x,
+                 int width, int workers, int spp) {
+  auto start = Clock::now();
+  if (width < 32 || width > 1024 || workers < 1 || workers > 4 || spp < 1 ||
+      spp > 64)
+    throw py::value_error("Invalid render budget");
+  auto p = points.unchecked<2>();
+  auto f = indices.unchecked<2>();
+  auto m = materials.unchecked<1>();
+  auto a = attributes.unchecked<2>();
+  auto col = palette.unchecked<2>();
+  if (p.shape(1) != 3 || a.shape(0) != p.shape(0) || a.shape(1) != 7 ||
+      f.shape(1) != 3 || f.shape(0) != m.size() || col.shape(0) != 28 ||
+      col.shape(1) != 3 || textures.size() != 8)
+    throw py::value_error("Invalid scene buffers");
+  Scene scene;
+  std::vector<Array<uint8_t>> keep;
+  for (int i = 0; i < 8; ++i) {
+    keep.push_back(Array<uint8_t>::ensure(textures[i]));
+    auto &tex = keep.back();
+    if (!tex || tex.ndim() != 3 || tex.shape(2) != 4 || tex.shape(0) < 1 ||
+        tex.shape(1) < 1)
+      throw py::value_error("Expected RGBA texture");
+    scene.tex[i] = {tex.data(), int(tex.shape(1)), int(tex.shape(0))};
+  }
+  int height = width * 5 / 4;
+  Array<float> out({height, width, 4});
+  Array<uint16_t> uv({height, width, 3});
+  auto *rgba = out.mutable_data();
+  auto *coords = uv.mutable_data();
+  double build_ms = 0, render_ms = 0;
+  {
+    py::gil_scoped_release release;
+    scene.scalp_tint = scalp;
+    scene.beard_tint = beard;
+    for (int i = 0; i < 28; ++i)
+      scene.colors[i] =
+          linear(Vec{col(i, 0), col(i, 1), col(i, 2)} * (1.f / 255.f));
+    std::vector<esport::Vertex> xyz;
+    for (py::ssize_t i = 0; i < p.shape(0); ++i) {
+      Vec v{p(i, 0), p(i, 1), p(i, 2)};
+      xyz.push_back({v.x, v.y, v.z});
+      scene.vertices.push_back({v,
+                                {},
+                                a(i, 0),
+                                a(i, 1),
+                                a(i, 2),
+                                a(i, 3),
+                                a(i, 4),
+                                a(i, 5),
+                                a(i, 6)});
+    }
+    for (py::ssize_t i = 0; i < f.shape(0); ++i) {
+      esport::Face face{f(i, 0), f(i, 1), f(i, 2)};
+      for (auto id : face)
+        if (id < 0 || size_t(id) >= xyz.size())
+          throw std::invalid_argument("Invalid vertex");
+      if (m(i) >= 22)
+        throw std::invalid_argument("Invalid material");
+      auto &v = scene.vertices;
+      Vec n =
+          unit(cross(v[face[1]].p - v[face[0]].p, v[face[2]].p - v[face[0]].p));
+      for (int j = 0; j < 3; ++j) {
+        Vec d = unit(v[face[(j + 1) % 3]].p - v[face[j]].p),
+            e = unit(v[face[(j + 2) % 3]].p - v[face[j]].p);
+        v[face[j]].normal =
+            v[face[j]].normal + n * std::acos(std::clamp(dot(d, e), -1.f, 1.f));
+      }
+      scene.faces.push_back(face);
+      scene.materials.push_back(m(i));
+    }
+    for (auto &v : scene.vertices)
+      v.normal = unit(v.normal);
+    scene.bvh = std::make_unique<esport::TriangleScene>(
+        library, std::move(xyz), scene.faces,
+        std::vector<uint8_t>(scene.faces.size(), 1));
+    auto built = Clock::now();
+    build_ms = std::chrono::duration<double>(built - start).count();
+    Vec camera{camera_x, -.016f, .95f},
+        dir = unit(Vec{0, -.048f, -.034f} - camera);
+    Vec right = unit(cross(dir, {0, 1, 0})), up = cross(right, dir);
+    float scale = .448f / height;
+    std::atomic<int> row = 0;
+    auto work = [&]() {
+      for (int y; (y = row.fetch_add(1)) < height;)
+        for (int x = 0; x < width; ++x) {
+          int pixel = y * width + x;
+          Vec sum{}, uvsum{};
+          int hits = 0;
+          for (int s = 0; s < spp; ++s) {
+            uint32_t seed =
+                hash(uint32_t(pixel) * 2654435761u + uint32_t(s) * 1013904223u);
+            float jx = (s + random01(seed)) / spp;
+            float jy =
+                std::fmod(s * .61803398875f + random01(hash(pixel)), 1.f);
+            Vec origin = camera + right * ((x + jx - width * .5f) * scale) +
+                         up * ((height * .5f - y - jy) * scale);
+            Surface h{};
+            if (!scene.trace(origin, dir, 2, seed + 781, h))
+              continue;
+            ++hits;
+            sum = sum + scene.shade(h, dir * (-1), seed);
+            if (h.mat == 3 || h.mat == 4 || h.mat == 7 || h.mat == 8)
+              uvsum = uvsum + Vec{h.u, 1 - h.v, 1};
+          }
+          Vec c = sum * (hits ? 1.f / hits : 0.f);
+          rgba[pixel * 4] = c.x;
+          rgba[pixel * 4 + 1] = c.y;
+          rgba[pixel * 4 + 2] = c.z;
+          rgba[pixel * 4 + 3] = float(hits) / spp;
+          float uvvals[] = {uvsum.x, uvsum.y, uvsum.z};
+          for (int k = 0; k < 3; ++k)
+            coords[pixel * 3 + k] =
+                uint16_t(std::round(65535 * sat(uvvals[k] / spp)));
+        }
+    };
+    std::vector<std::jthread> pool;
+    for (int i = 1; i < workers; ++i)
+      pool.emplace_back(work);
+    work();
+    pool.clear();
+    render_ms = std::chrono::duration<double>(Clock::now() - built).count();
+  }
+  return py::make_tuple(out, uv, build_ms, render_ms);
+}
+void bind_shape(py::module_ &);
+PYBIND11_MODULE(_portrait_study, module) {
+  bind_shape(module);
+  module.def("render", &render);
+}
