@@ -263,6 +263,16 @@ def project(w, view="full"):
         }
         if "registeredRole" in a and (a["teamId"] != w["coachTeamId"] or not friendly):
             marker["role"] = a["registeredRole"]
+        if motion := a.get("motion"):
+            moving = bool(a["hp"]) and w["phase"] in ("live", "planted")
+            marker["motionV1"] = {
+                "mode": motion["mode"] if moving else "idle",
+                "speed": round(motion["speed"], 3) if moving else 0,
+                "equipped": "Knife" if motion["knife"] else a["weapon"],
+                "scoped": bool(moving and motion.get("scoped")),
+            }
+            if not friendly:
+                marker["weapon"] = marker["motionV1"]["equipped"]
         if space:
             marker["z"]=a["z"]
         marker.update(

@@ -214,8 +214,14 @@ Json AgentTurn::opening_decision() {
                 in_flight |= now < land;
             }
         const bool armed = a.at("blind") <= now && a.at("ready") <= now && !active(a, "reloadAt") && a.at("ammo") > 0;
-        if (!armed || (!gate_ready() && !flash) || in_flight)
+        if (!armed || (!gate_ready() && !flash) || in_flight) {
+            // A delayed readiness packet cannot undo a completed departure.
+            // Hold the space already taken; damage, a lost partner or an
+            // explicit reinforcement order can still justify falling back.
+            if (a.contains("motion") && job.contains("departed") && distance(pos, peek) < distance(gate, peek))
+                return towards(pos, "Ждёт страховку", watch);
             return towards(gate, "Ждёт страховку");
+        }
     } else if (other) {
         auto pending = other->value("throw", Json::object());
         auto land = pending.value("land", Tick{-100});

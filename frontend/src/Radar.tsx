@@ -30,6 +30,7 @@ export interface Agent extends Point {
   heading: number;
   flashLevel?: number;
   hp?: number; armor?: number; cash?: number; ammo?: number; reserve?: number; weapon?: string;
+  motionV1?: { mode: "idle" | "run" | "walk" | "crouch"; speed: number; equipped: string; scoped: boolean };
   primary?: string | null; secondary?: string | null;
   utility?: string[]; kit?: boolean; helmet?: boolean; equipmentValue?: number; alive?: boolean;
   visible: string[];

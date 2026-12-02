@@ -47,7 +47,7 @@ Json AgentTurn::grid_intent() {
     auto intent = [](std::string kind, Json arg = nullptr) { return Json::array({kind, std::move(arg)}); };
     auto coordinates = [](const Json &a) { return Json::array({a.at("x"), a.at("y")}); };
     auto walk = [&](const Json &goal, double pace) {
-        return grid->walk(a, goal, pace * move_speed(player), grid_fire, false);
+        return grid_move(goal, pace, false);
     };
     bool planted = w.at("phase") == "planted";
     std::string site = plan.at("site");

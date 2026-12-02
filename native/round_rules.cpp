@@ -335,6 +335,8 @@ void start_round(Json &w, const Json &cfg, const Json &spawns) {
               "groupDuty",       "groupLead",        "groupInboxTick",  "declinedSupport", "sentContacts",
               "sentFeedback",    "peerCalls",        "crossingCalls",   "openingThrows",   "pushFlash"})
             a.erase(key);
+        if (w.value("agentPolicy", 0) >= 13)
+            a["motion"] = {{"mode", "idle"}, {"knife", false}, {"speed", 0.}, {"stride", 0.}};
         if (w.contains("agentPolicy")) {
             a.erase("lastRefusal");
             if (!w.contains("mapId")) {

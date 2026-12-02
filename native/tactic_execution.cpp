@@ -1,4 +1,5 @@
 #include "tactic_execution.hpp"
+#include "locomotion.hpp"
 #include <algorithm>
 #include <cmath>
 #include <numbers>
@@ -39,13 +40,49 @@ int execution_delay(const Json &w, const Json &a, const Json &player, const Json
 }
 } // namespace
 
+double walk_length(Point origin, const WalkPath &route) {
+    double length = 0;
+    for (auto &[x, y, z, area] : route) {
+        Point q{x, y, z};
+        length += distance(origin, q);
+        origin = q;
+    }
+    return length;
+}
 double move_speed(const Json &player) {
     const auto &s = player.at("skills");
     return .82 + s.at("movement").get<double>() * .003 -
            player.at("fatigue").get<double>() * (110 - s.at("fatigue_resistance").get<double>()) / 35000;
 }
 
-bool travel(Json &a, const Json &player, const PhysicalNavigation &map, const Point &goal, double pace,
+namespace {
+// Re-entering the same observed line after actually taking shelter is
+// evidence about this approach. Price an alternate against the round clock.
+// A different bearing, expired report, or unreachable detour releases it.
+std::optional<AreaId> exposed_approach(Json &a, const PhysicalNavigation &map, const Point &goal,
+                                       Tick now, Tick available, double pace) {
+    if (!a.contains("motion")) return {};
+    auto &m = a.at("motion");
+    auto record = m.find("exposure");
+    if (record == m.end() || record->at("shelter") == goal) return {};
+    auto &e = *record;
+    if (!e.at("repeated").get<bool>()) return {};
+    const auto &intel = a.at("knowledge");
+    const auto seen = intel.find(e.at("enemy").get<std::string>());
+    if (seen == intel.end() || now - seen->at("tick").get<Tick>() >= 75 ||
+        distance(pos(*seen), e.at("bearing").get<Point>()) >= 15) return {};
+    const AreaId contested = e.at("area");
+    if (e.value("goal", Json(nullptr)) != goal) {
+        const auto zone = map.locate(goal);
+        auto route = zone && *zone != contested && a.at("navArea") != contested
+                     ? map.path(a.at("navArea"), pos(a), *zone, goal, {contested}) : std::nullopt;
+        e["goal"] = goal;
+        e["feasible"] = route && walk_length(pos(a), *route) <= pace * available;
+    }
+    return e.at("feasible") == true ? std::optional<AreaId>(contested) : std::nullopt;
+}
+}
+bool travel(Json &a, const Json &player, const Json &world, const Json &cfg, const PhysicalNavigation &map, const Point &goal, double pace,
             const std::vector<Hazard> &fire, Tick now) {
     const auto &dest = a.at("dest");
     std::optional<Destination> destination;
@@ -58,7 +95,22 @@ bool travel(Json &a, const Json &player, const PhysicalNavigation &map, const Po
                        a.value("blockedTicks", 0),
                        a.at("path").get<WalkPath>(),
                        destination};
-    auto result = map.walk(motion, goal, pace * move_speed(player), fire);
+    const auto speed = movement_budget(a, world, cfg, goal, pace, move_speed(player), map.unit());
+    const auto remaining = world.at("deadline").get<Tick>() - now;
+    const auto contested = exposed_approach(a, map, goal, now, remaining, speed);
+    auto result = map.walk(motion, goal, speed, fire, a.contains("motion"), contested);
+    if (a.contains("motion") && result.moved) {
+        // Intent continuity must refer to the route actually followed. A
+        // cover move, or finishing an old portal, is not assignment progress.
+        auto &m = a.at("motion");
+        m["progressGoal"] = motion.destination ? Json(std::get<1>(*motion.destination)) : Json(nullptr);
+        m["progressTick"] = now;
+        if (auto e = m.find("exposure"); e != m.end() && e->at("shelter") != goal) {
+            const Point shelter = e->at("shelter");
+            const auto before = distance(pos(a), shelter);
+            if (before < 3 && distance(motion.position, shelter) > before) (*e)["left"] = true;
+        }
+    }
     a["blockedTicks"] = motion.blocked_ticks;
     if (result.replanned) {
         const auto &[zone, p, avoided] = motion.destination.value();
@@ -137,10 +189,10 @@ Json board_step(Json &w, Json &a, const Json &cfg, const Objectives &objectives,
             Json hazards = Json::array();
             for (auto &[p, r] : fire)
                 hazards.push_back(Json{{"x", p[0]}, {"y", p[1]}, {"radius", r}});
-            moved = grid->walk(a, Json::array({step.at("x"), step.at("y")}), pace * move_speed(player),
+            moved = grid->walk(a, Json::array({step.at("x"), step.at("y")}), movement_budget(a, w, cfg, goal, pace, move_speed(player), training_unit),
                                hazards, true);
         } else
-            moved = travel(a, player, objectives.map(), goal, pace, fire, now);
+            moved = travel(a, player, w, cfg, objectives.map(), goal, pace, fire, now);
         if (objectives.grid() && w.contains("agentPolicy")) {
             int failures = a.value("blockedStep", -1) == index ? a.value("boardFailures", 0) : 0;
             a["blockedStep"] = index;

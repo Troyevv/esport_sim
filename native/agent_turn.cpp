@@ -2,6 +2,7 @@
 #include "radio.hpp"
 #include "agent_helpers.hpp"
 #include "economy.hpp"
+#include "locomotion.hpp"
 #include <algorithm>
 #include <cmath>
 #include <numbers>
@@ -69,6 +70,11 @@ bool AgentTurn::clear(const Json &l, const Json &r) const {
     return !arena.objectives().map().hit(actor_point(l), actor_point(r), 1, l.contains("hp") ? 64 : 5,
                                          r.contains("hp") ? 64 : 5);
 }
+bool AgentTurn::grid_move(const Json &goal, double pace, bool detour) {
+    const Point point{goal[0], goal[1], 0};
+    const auto speed = movement_budget(a, w, cfg, point, pace, move_speed(player), training_unit);
+    return grid->walk(a, goal, speed, grid_fire, detour);
+}
 bool AgentTurn::move(const Point &point, double pace) {
     if (requested_goal)
         *requested_goal = point;
@@ -88,7 +94,7 @@ bool AgentTurn::move(const Point &point, double pace) {
             }
         }
     }
-    return travel(a, player, nav, point, pace, fire, now);
+    return travel(a, player, w, cfg, nav, point, pace, fire, now);
 }
 Json AgentTurn::movement(const Point &goal, double pace) {
     return Json::array({move(goal, pace) ? "move" : "hold", nullptr});
@@ -129,6 +135,7 @@ void AgentTurn::pickup() {
     }
 }
 void AgentTurn::prepare() {
+    if (a.contains("motion") && !a.at("visible").empty()) draw_firearm(a, cfg, now);
     pickup();
     auto &bomb = w.at("bomb");
     device = side == "T" ? bomb : a.value("seenDevice", Json(nullptr));
@@ -329,10 +336,26 @@ void AgentTurn::finish(const Json &intent) {
         if (side == "CT" && w.at("phase") == "live" && now % 5 == slot)
             duty_feedback();
     }
+    if (a.contains("motion")) {
+        auto &m = a.at("motion");
+        const auto travelled = distance(prior_position, actor_point(a)) *
+                               (grid ? training_unit : arena.objectives().map().unit());
+        m["speed"] = travelled * 10;
+        if (travelled <= 1e-8) {
+            m["mode"] = "idle";
+            m["scoped"] = false;
+            draw_firearm(a, cfg, now);
+        }
+        if (m.at("mode") == "run") {
+            const double stride = m.at("stride").get<double>() + travelled;
+            if (stride >= 96) combat.hear(w, a, "Шаги", 1050 / (grid ? training_unit : arena.objectives().map().unit()));
+            m["stride"] = std::fmod(stride, 96.);
+        } else m["stride"] = 0.;
+    }
     if (peer_radio(w))
         peer_feedback(kind);
     if (kind == "move") {
-        if (!grid && (individual || (side == "T" && w.at("phase") == "live")) && now % 5 == slot &&
+        if (!a.contains("motion") && !grid && (individual || (side == "T" && w.at("phase") == "live")) && now % 5 == slot &&
             distance(prior_position, actor_point(a)) > .9)
             combat.hear(w, a, "Шаги", 88);
         a["lastMove"] = now;

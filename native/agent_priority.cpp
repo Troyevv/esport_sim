@@ -22,7 +22,19 @@ Json AgentTurn::priority_intent() {
         if (kind=="support") {
             auto mate=std::ranges::find_if(squad,[&](auto member){return member->at("id")==order.at("mate");});
             if (mate==squad.end()) unavailable="Напарник выбыл, возвращаюсь к задаче капитана.";
-            else if (gap(**mate)>18) goal=actor_point(**mate);
+            else if (gap(**mate)>18 || (a.contains("motion") && gap(**mate)>6 && !clear(a, **mate)))
+                goal=actor_point(**mate);
+            else if (a.contains("motion")) {
+                // Reaching the partner starts the covering duty. Falling
+                // through here used to send the player back to their solo post.
+                auto cover = actor_point(**mate);
+                const double heading = (*mate)->at("heading");
+                cover[0] += 18 * std::cos(heading);
+                cover[1] += 18 * std::sin(heading);
+                heading_to(a, cover);
+                a["status"] = "Страхует назначенного напарника";
+                return Json::array({"hold", nullptr});
+            }
         } else if (kind=="hold" || kind=="position") {
             std::string site=order.at("site");
             if (side=="T" && plan.at("site")!=site) unavailable="Выход пятёрки на другой плент. Остаюсь с группой.";
@@ -33,7 +45,7 @@ Json AgentTurn::priority_intent() {
         }
         if (goal) {
             if (distance(actor_point(a),*goal)>6) {
-                bool moved=grid ? grid->walk(a,Json::array({(*goal)[0],(*goal)[1]}),2*move_speed(player),grid_fire,true) : move(*goal,2);
+                bool moved=grid ? grid_move(Json::array({(*goal)[0],(*goal)[1]}), 2, true) : move(*goal,2);
                 if (moved) {
                     a["status"]=kind=="support" ? "Сближается с назначенным напарником" : "Занимает назначенную позицию";
                     return Json::array({"move",nullptr});
@@ -124,7 +136,21 @@ Json AgentTurn::priority_intent() {
                 partner = m;
         if (!partner)
             partner = &a;
-        if (gap(*partner) > 75 - skills.at("support").get<int>() * .45 - chemistry(w, a, *partner) * .15) {
+        // A distant partner behind the support should catch up to the
+        // advance. Chasing them backwards crosses the spacing threshold
+        // again as soon as the support resumes the original order.
+        bool closing = true;
+        if (a.contains("motion") && partner != &a) {
+            const std::string site = plan.at("site");
+            auto cost = [&](const Json &actor) {
+                return arena.objectives().site_cost(site, actor.at("navArea"), std::numeric_limits<double>::infinity());
+            };
+            const auto request = recent_call(partner->at("id"), "contact", 25);
+            const bool called = request && request->at("state") == "help" &&
+                                request->contains("members") && member_of(request->at("members"), a.at("id"));
+            closing = called || cost(*partner) <= cost(a);
+        }
+        if (closing && gap(*partner) > 75 - skills.at("support").get<int>() * .45 - chemistry(w, a, *partner) * .15) {
             auto target = actor_point(*partner);
             Json goal;
             if (active(a, "rendezvous") && a.at("rendezvous").at("mate") == partner->at("id") &&

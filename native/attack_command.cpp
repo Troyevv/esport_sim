@@ -73,6 +73,8 @@ void review_attack(Json &w, const Json &cfg, const OpeningMap &arena, Json &plan
         if (now - row[1].get<Tick>() < 45)
             ++blocked[row[0].get<std::string>()];
 
+    if (w.value("agentPolicy", 0) >= 13 && squad.size() == 1 && carrier &&
+        review_carrier(w, cfg, arena, plan, *carrier, credible)) return;
     if (ranked) {
         compare_attack(w, cfg, arena, plan, squad, captain, carrier, credible, pressure, held, blocked, probing);
         return;

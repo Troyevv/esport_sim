@@ -1,0 +1,27 @@
+sample,order,gun,before_speed,after_speed,held,mode,ready_tick
+audit,move,Glock,124.32,124.8,Glock,walk,0
+audit,move,AWP,124.32,104.0,AWP,walk,0
+audit,move,Negev,124.32,78.0,Negev,walk,0
+audit,exit,Glock,248.64,240.0,Glock,run,0
+audit,exit,AWP,248.64,200.0,AWP,run,0
+audit,exit,Negev,248.64,150.0,Negev,run,0
+isolated,move,Desert Eagle,134.4,119.6,Desert Eagle,walk,0
+isolated,move,Glock,134.4,124.8,Glock,walk,0
+isolated,move,USP,134.4,124.8,USP,walk,0
+isolated,move,MP9,134.4,124.8,MP9,walk,0
+isolated,move,MAC-10,134.4,124.8,MAC-10,walk,0
+isolated,move,AK-47,134.4,111.8,AK-47,walk,0
+isolated,move,M4A1-S,134.4,117.0,M4A1-S,walk,0
+isolated,move,Nova,134.4,114.4,Nova,walk,0
+isolated,move,Negev,134.4,78.0,Negev,walk,0
+isolated,move,AWP,134.4,104.0,AWP,walk,0
+isolated,exit,Desert Eagle,268.8,230.0,Desert Eagle,run,0
+isolated,exit,Glock,268.8,240.0,Glock,run,0
+isolated,exit,USP,268.8,240.0,USP,run,0
+isolated,exit,MP9,268.8,240.0,MP9,run,0
+isolated,exit,MAC-10,268.8,240.0,MAC-10,run,0
+isolated,exit,AK-47,268.8,215.0,AK-47,run,0
+isolated,exit,M4A1-S,268.8,225.0,M4A1-S,run,0
+isolated,exit,Nova,268.8,220.0,Nova,run,0
+isolated,exit,Negev,268.8,150.0,Negev,run,0
+isolated,exit,AWP,268.8,200.0,AWP,run,0
