@@ -1,0 +1,62 @@
+{
+  "build": 26879581,
+  "client": 2000950,
+  "source": "10495120218488f938b2ad7b574b314f87b6e10c",
+  "weapons": {
+    "Desert Eagle": {
+      "run": 230.0,
+      "alternate": 230.0,
+      "deploySeconds": 1.0
+    },
+    "Glock": {
+      "run": 240.0,
+      "alternate": 240.0,
+      "deploySeconds": 1.0
+    },
+    "USP": {
+      "run": 240.0,
+      "alternate": 240.0,
+      "deploySeconds": 1.0
+    },
+    "MP9": {
+      "run": 240.0,
+      "alternate": 240.0,
+      "deploySeconds": 1.2
+    },
+    "MAC-10": {
+      "run": 240.0,
+      "alternate": 240.0,
+      "deploySeconds": 1.0
+    },
+    "AK-47": {
+      "run": 215.0,
+      "alternate": 215.0,
+      "deploySeconds": 1.0
+    },
+    "M4A1-S": {
+      "run": 225.0,
+      "alternate": 225.0,
+      "deploySeconds": 1.133333
+    },
+    "Nova": {
+      "run": 220.0,
+      "alternate": 220.0,
+      "deploySeconds": 1.0
+    },
+    "Negev": {
+      "run": 150.0,
+      "alternate": 150.0,
+      "deploySeconds": 1.1
+    },
+    "AWP": {
+      "run": 200.0,
+      "alternate": 100.0,
+      "deploySeconds": 1.266667
+    },
+    "Knife": {
+      "run": 250.0,
+      "alternate": 250.0,
+      "deploySeconds": 1.0
+    }
+  }
+}

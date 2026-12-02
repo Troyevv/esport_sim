@@ -4,15 +4,6 @@
 #include <limits>
 #include <numbers>
 namespace esport {
-double walk_length(Point origin, const WalkPath &route) {
-    double length = 0;
-    for (auto &[x, y, z, area] : route) {
-        Point q{x, y, z};
-        length += distance(origin, q);
-        origin = q;
-    }
-    return length;
-}
 int equipment_value(const Json &a, const Json &cfg) {
     const auto &guns = cfg.at("weapons"), &prices = cfg.at("prices");
     int value = guns.at(a.at("weapon").get<std::string>()).at("price");
@@ -239,7 +230,7 @@ Json AgentTurn::contact_decision() {
         if (!goal.empty()) {
             a["saving"] = goal;
             a["status"] = side == "T" ? "Отходит от C4" : "Сохраняет оружие";
-            if (grid ? grid->walk(a, goal, 2 * move_speed(player), grid_fire, true) : move(goal, 2))
+            if (grid ? grid_move(goal, 2, true) : move(goal, 2))
                 return Json::array({"move", nullptr});
             if (contact.empty())
                 return Json::array({"hold", nullptr});

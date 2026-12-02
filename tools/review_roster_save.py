@@ -24,6 +24,9 @@ def create(path):
         act(store, "career-advance")
         run_queue(store)
         act(store, "career-play")
+        if store.read()["world"]["version"] == 3:
+            act(store, "series-veto", {"delegate": "captain"})
+            act(store, "series-next")
         act(store, "speed", 8)
         act(store, "start")
         store.tick()

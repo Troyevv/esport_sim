@@ -97,6 +97,10 @@ Json AgentTurn::spatial_intent() {
                 auto at = arena.objectives().site_at(pos);
                 if (at && (*at == site || remaining < 90))
                     return prepare_plant(*at);
+                if (squad.size() == 1 && plan.contains("carrierRoute")) {
+                    a["status"] = "Выход на " + site;
+                    return movement(plan.at("carrierRoute").at("goal").get<Point>(), 2.);
+                }
             }
             if (collective_attack(w) && active(plan, "regroup") && now < plan.at("regroup").at("until") &&
                 action.empty() && a.at("visible").empty() && remaining > 145) {

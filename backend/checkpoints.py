@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from math import isfinite
 
 from .match_rules import AGENT_POLICY, role_orders
 from . import tactics
@@ -102,7 +103,7 @@ def upgrade_match(db, world):
 def validate_current(world):
     if "agentPolicy" in world and (type(world["agentPolicy"]) is not int or world["agentPolicy"] not in range(1, AGENT_POLICY + 1)):
         raise CheckpointError("Неизвестная версия индивидуального ИИ")
-    if world.get("agentPolicy") == 12:
+    if world.get("agentPolicy", 0) >= 12:
         from .match_rules import RULES
 
         profile = world.get("series", {}).get("profile", {})
@@ -121,13 +122,20 @@ def validate_current(world):
                 world["phase"] == "timeout" and world.get("breakOwner") != world["coachTeamId"]):
             raise CheckpointError("Некорректный владелец тайм-аута")
         for actor in world["agents"]:
+            if world["agentPolicy"] >= 13:
+                motion = actor.get("motion")
+                if (not isinstance(motion, dict) or motion.get("mode") not in ("run", "walk", "crouch", "idle")
+                        or type(motion.get("knife")) is not bool
+                        or any(type(motion.get(k)) not in (float, int) or not isfinite(motion[k]) or motion[k] < 0
+                               for k in ("speed", "stride"))
+                        or motion["stride"] >= 96):
+                    raise CheckpointError("Повреждено сохранённое состояние движения")
             mind = actor.get("mind", {})
             if any(type(mind.get(key)) is not int or not low <= mind[key] <= high
                    for key, low, high in (("stress", 0, 100), ("frustration", 0, 100), ("confidence", 0, 100),
                                           ("initiative", -18, 22), ("focus", -22, 10))):
                 raise CheckpointError("Повреждено матчевое состояние игрока")
     if world.get("mapId"):
-        from math import isfinite
         from . import cs2_maps
         space=cs2_maps.get(world["mapId"])
         for player in world["agents"]:
