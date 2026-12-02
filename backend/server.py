@@ -133,6 +133,8 @@ def create_app(
             except Conflict as exc:
                 app.state.load_error = str(exc)
                 raise
+            from .tactical_install import TacticalPackages
+            store.tactical_packages = TacticalPackages()
             app.state.store = store
             store.portraits.resume()
             store.badges.resume()
@@ -199,6 +201,7 @@ def create_app(
             finally:
                 store.portraits.close()
                 store.badges.close()
+                store.tactical_packages.close()
                 calendar_task.cancel()
                 with suppress(asyncio.CancelledError):
                     await calendar_task
@@ -468,6 +471,18 @@ def create_app(
     def map_catalog():
         return [{"id":"depo","name":"Депо"}, *[
             {"id":m,"name":cs2_maps.NAMES[m]} for m in cs2_maps.installed()]]
+
+    @app.get("/api/maps/{name}/tactical/{build}/v1/{lod}.mesh.gz")
+    def tactical_mesh(name: str, build: int, lod: Literal["normal", "mobile"]):
+        if name not in cs2_maps.NAMES or build != cs2_maps.BUILD:
+            raise HTTPException(404, "Версия карты недоступна")
+        try:
+            path = app.state.store.tactical_packages.ready(cs2_maps.root(), name, lod)
+        except (ValueError, KeyError, ImportError, OSError, RuntimeError) as error:
+            raise HTTPException(404, "Визуальный пакет недоступен") from error
+        if path is None:
+            return JSONResponse({"status":"preparing"}, status_code=202, headers={"Retry-After":"1"})
+        return FileResponse(path, media_type="application/gzip", headers={"Cache-Control":"private, max-age=3600"})
 
     @app.get("/api/maps/{name}/radar.png")
     def radar_image(name: str, layer: Literal["default","lower"]="default"):
