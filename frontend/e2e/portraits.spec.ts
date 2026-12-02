@@ -2,11 +2,12 @@ import { openLab } from "./openLab";
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { resolve } from "node:path";
+
 
 test("Ноябрьский срез, доступный флаг и клубная форма", async ({
   page,
 }, info) => {
+  test.setTimeout(300000);
   await openLab(page);
   await page.getByRole("button", { name: "База сцены", exact: true }).click();
   await expect(page.getByLabel("Пакет и редакция")).toHaveValue(
@@ -20,8 +21,9 @@ test("Ноябрьский срез, доступный флаг и клубна
       .locator(".pf-heading")
       .getByRole("img", { name: "Франция", exact: true }),
   ).toBeVisible();
-  await expect(page.locator(".pf-heading .game-portrait")).toHaveAccessibleName(
-    /Team Vitality/,
+  await page.locator(".pf-heading").scrollIntoViewIfNeeded();
+  await expect(page.locator(".pf-heading img.game-portrait")).toHaveAccessibleName(
+    /Team Vitality/, {timeout:180000},
   );
   await expect(
     page.getByText("Rating 3.0", { exact: true }).first(),
@@ -30,9 +32,10 @@ test("Ноябрьский срез, доступный флаг и клубна
   await page.screenshot({ path: info.outputPath("zywoo-profile.png") });
   await page.getByText("Примерочная формы", { exact: true }).click();
   await page.getByLabel("Комплект формы").selectOption({ label: "Astralis" });
+  await page.locator(".kit-preview").scrollIntoViewIfNeeded();
   await expect(
-    page.locator(".kit-preview .game-portrait"),
-  ).toHaveAccessibleName(/Astralis/);
+    page.locator(".kit-preview img.game-portrait"),
+  ).toHaveAccessibleName(/Astralis/,{timeout:120000});
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -53,14 +56,14 @@ test("Ноябрьский срез, доступный флаг и клубна
   const comparison = page.getByRole("region", {
     name: "Сравнение формы · ZywOo",
   });
-  const faces = comparison.locator('[data-layer="appearance"]');
-  await expect(faces).toHaveCount(3);
-  const heads = await faces.evaluateAll(nodes => nodes.map(node => node.getAttribute("href")));
+  const faces = comparison.locator('img[src*="/portraits/flame/"]');
+  await expect(faces).toHaveCount(3,{timeout:180000});
+  const heads = await faces.evaluateAll(nodes => nodes.map(node => new URL((node as HTMLImageElement).src).pathname));
   expect(new Set(heads).size).toBe(1);
-  expect(heads[0]).toMatch(/^\/api\/portraits\/generated\/[a-f0-9]{64}$/);
+  expect(heads[0]).toMatch(/^\/api\/portraits\/flame\/[a-f0-9]{64}\/[a-f0-9]{64}$/);
   for (const name of ["Team Vitality", "Astralis", "Team Falcons"]) {
     await expect(
-      comparison.getByRole("img", { name: "ZywOo · синтетический портрет · форма " + name }),
+      comparison.getByRole("img", { name: "ZywOo · условный портрет · " + name }),
     ).toBeVisible();
   }
   await comparison.screenshot({ path: info.outputPath("zywoo-kits.png") });
@@ -115,7 +118,7 @@ test("Одна внешность в двух командах и у свобо�
   const pids = roster.players.slice(0, 2);
   const heads = pids.map((pid, i) => {
     const bytes = readFileSync(
-      resolve("e2e/fixtures/portraits/model-" + (i ? "b" : "a") + ".png"),
+      new URL("./fixtures/portraits/model-" + (i ? "b" : "a") + ".png",import.meta.url),
     );
     const image = "data:image/png;base64," + bytes.toString("base64");
     Object.assign(pack.players[pid], {
@@ -133,6 +136,9 @@ test("Одна внешность в двух командах и у свобо�
     });
     return image;
   });
+  const photoPlayer = pack.players[roster.players[2]];
+  photoPlayer.name = "Локальная фотография";
+  photoPlayer.photo = {...pack.players[pids[0]].appearance, author: "Автор загруженной фотографии"};
   // Python and JS emit the same canonical ordering for this JSON document.
   const canonical = (v: any): any =>
     Array.isArray(v)
@@ -153,6 +159,10 @@ test("Одна внешность в двух командах и у свобо�
     buffer: Buffer.from(JSON.stringify({ package: pack, sha256 })),
   });
   await expect(page.getByLabel("Пакет и редакция")).toHaveValue(pack.id + "/1");
+  await page.getByLabel("Поиск", {exact:true}).fill(photoPlayer.name);
+  await page.locator(".db-list").getByRole("button", {name:new RegExp(photoPlayer.name)}).click();
+  await expect(page.locator(".pf-heading img").first()).toHaveAttribute("src", heads[0]);
+  await expect(page.locator(".pf-heading .pf-credit")).toContainText(photoPlayer.photo.author);
   for (const [i, pid] of pids.entries()) {
     await page
       .getByLabel("Поиск", { exact: true })
@@ -223,12 +233,27 @@ test("Одна внешность в двух командах и у свобо�
     .locator(".db-list")
     .getByRole("button", { name: /Модель А/ })
     .click();
+  await page.locator(".pf-heading").scrollIntoViewIfNeeded();
   await expect(page.locator(".pf-heading .game-portrait")).toHaveAccessibleName(
     /Falcons/,
   );
   await expect(
     page.locator('.pf-heading [data-layer="appearance"]'),
   ).toHaveAttribute("href", heads[0]);
+  await page.getByRole("button",{name:"Студия внешности",exact:true}).click();
+  await page.getByRole("button",{name:"Портреты штаба",exact:true}).click();
+  await page.getByText("Посадка формы",{exact:true}).click();
+  const collar=page.getByRole("slider",{name:"Воротник",exact:true});
+  await collar.focus();await collar.press("ArrowRight");
+  await expect(collar).toHaveValue("1");
+  await page.getByRole("button",{name:"Сохранить изменения",exact:true}).click();
+  await expect(page.getByText("Редакция 4 сохранена",{exact:true})).toBeVisible();
+  const saved=(await (await page.request.get("/api/database/"+pack.id+"/4")).json()).package;
+  expect(Object.values(saved.staff).some((r:any)=>r.portraitFit?.collar===1)).toBeTruthy();
+  await page.getByRole("button",{name:"Сбросить посадку",exact:true}).click();
+  await page.getByRole("button",{name:"Сохранить изменения",exact:true}).click();
+  await expect(page.getByText("Редакция 5 сохранена",{exact:true})).toBeVisible();
+
 });
 
 test("Однокнопочный импорт сохраняет уже подготовленную внешность", async ({
@@ -240,7 +265,7 @@ test("Однокнопочный импорт сохраняет уже подг
     await page.request.get("/api/database/austin-registration/1")
   ).json();
   const [pid, r] = Object.entries(p.players)[0] as [string, any];
-  const bytes = readFileSync(resolve("e2e/fixtures/portraits/model-a.png"));
+  const bytes = readFileSync(new URL("./fixtures/portraits/model-a.png",import.meta.url));
   r.appearance = {
     image: "data:image/png;base64," + bytes.toString("base64"),
     author: "EsportSim",

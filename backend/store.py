@@ -8,6 +8,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from uuid import uuid4
 from time import monotonic
+from threading import RLock
 
 from pydantic_core import from_json, to_json
 
@@ -71,9 +72,12 @@ class Store:
     def __init__(self, path: Path):
         self.badges = PersonalBadges(Path(path).with_suffix(".club-originals.sqlite"))
         self.portraits = PortraitLibrary(Path(path).with_suffix(".portraits.sqlite"))
+        self.portraits.flame.personal_badges = self.badges
+        self.transaction_lock = RLock()
         self.match_owner = None
         self.playback_epoch = monotonic()
         self.published_state = None
+        self.portrait_projection = None
         self.paused_stamp = None
         self.motion = deque(maxlen=6)  # Recent committed poses, never part of a save.
         self.db = sqlite3.connect(path, isolation_level=None, check_same_thread=False)
@@ -230,13 +234,15 @@ class Store:
 
     @contextmanager
     def transaction(self):
-        self.db.execute("BEGIN IMMEDIATE")
-        try:
-            yield
-            self.db.commit()
-        except BaseException:
-            self.db.rollback()
-            raise
+        # The clock and local callers share this SQLite connection.
+        with self.transaction_lock:
+            self.db.execute("BEGIN IMMEDIATE")
+            try:
+                yield
+                self.db.commit()
+            except BaseException:
+                self.db.rollback()
+                raise
 
     def calendar_stamp(self):
         # total_changes includes rollbacks on this connection. data_version catches
@@ -334,6 +340,30 @@ class Store:
         self.motion.append((state["context"], start, world["tick"], samples, state["speed"]))
         return True
 
+    def portrait_world(self, game, context, career):
+        domain=game.get("domain")
+        if not domain or not domain.get("players"):
+            return game
+        from . import scene_portraits
+        source=domain["source"]
+        members=tuple((r["team"],m["player"]) for r in domain.get("rosters",{}).values()
+                      for m in r.get("members",[]) if m.get("until") is None)
+        stamp=(context,source["id"],source["revision"],members,tuple((pid,(r.get("visual") or {}).get("head"))
+                    for pid,r in domain["players"].items()))
+        if self.portrait_projection is None or self.portrait_projection[0]!=stamp:
+            if source["id"]=="depo-exhibition":
+                pack=dict(id=source["id"],revision=source["revision"],asOf="2026-01-01",
+                    players=domain["players"],teams=domain["teams"],staff={},organizations={})
+            elif career:
+                pack=self.careers.pack(career["source"])
+            else:
+                pack=database.get(self.db,source["id"],source["revision"])
+            visuals=scene_portraits.match_appearances(domain,pack,self.portraits,self.badges.index(pack))
+            self.portrait_projection=(stamp,visuals)
+        visuals=self.portrait_projection[1]
+        players={pid:dict(row,visual=visuals[pid]) for pid,row in domain["players"].items()}
+        return dict(game,domain=dict(domain,players=players))
+
     def snapshot(self, view, previous=None):
         cached = self.published_state
         state = cached[1].copy() if cached and cached[0] == self.calendar_stamp() else self.read()
@@ -344,7 +374,7 @@ class Store:
             if c["progress"]:
                 state["calendarProgress"] = dict(c["progress"], date=c["date"], runId=c["progress"].get("runId", state["context"]))
         model = match if state["world"]["version"] == 2 else engine
-        game = state["world"]
+        game = self.portrait_world(state["world"],state["context"],c)
         if game["version"] == 3:
             state["world"] = dict(seed=game["seed"], tick=0, time=0, map=engine.MAP, view=view, agents=[], events=[])
         else:

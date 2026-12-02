@@ -40,7 +40,9 @@ export default function MatchReport({ careerId, event, teams, close }: Props) {
   const visual = (pid: string, tid: string | null) => {
     const portrait = scene?.players[pid]?.visual;
     // The current directory can supply a head, but a later transfer cannot change the shirt in a past match.
-    return { ...portrait, player: true, kit: portrait?.kit?.id === tid ? portrait.kit : null };
+    const team = tid ? scene?.teams[tid] : undefined;
+    const historicalKit = team && {id:team.id,name:team.name,badge:team.visual.url,badgeLicense:team.visual.badgeLicense};
+    return { ...portrait, player: true, kit: portrait?.kit?.id === tid ? portrait.kit : historicalKit || null };
   };
   const playerIdentity = (p: Report["stats"][number]) => (
     <ProfileAction group="players" id={p.player} beforeOpen={close}>

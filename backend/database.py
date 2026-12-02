@@ -8,6 +8,7 @@ from copy import deepcopy
 from datetime import date
 from pathlib import Path
 
+from .flame_wardrobe import TEMPLATES
 from . import lineup_photos, scene_portraits, club_art, match, skills, world
 from .match_rules import SCOREBOT_VERSION
 
@@ -40,8 +41,8 @@ MAPS = (
     "vertigo",
 )
 OPTIONAL = {
-    "players": {"ageEstimate", "sample", "performance", "appearance"},
-    "staff": {"nationality", "photo", "publishedRole", "born"},
+    "players": {"ageEstimate", "sample", "performance", "appearance", "portraitFit", "portraitSex"},
+    "staff": {"nationality", "photo", "publishedRole", "born", "appearance", "portraitFit", "portraitSex"},
     "teams": {
         "nationality",
         "logo",
@@ -272,6 +273,13 @@ def _validate(p):
                     reference(key, origins, "Источник поля")
                 if group != "players" and r.get("nationality") is not None:
                     label(r["nationality"])
+                if group in ("players","staff"):
+                    if r.get("portraitSex") is not None:
+                        require(r["portraitSex"] in ("M","F"), "Неизвестный тип внешности")
+                    if r.get("portraitFit") is not None:
+                        fit=r["portraitFit"]
+                        require(isinstance(fit,dict) and set(fit)<= {"shoulders","collar","height","tilt"}
+                                and all(type(v) is int and -6<=v<=6 for v in fit.values()), "Некорректная посадка")
                 if group == "staff":
                     validate_photo(r.get("photo"))
                     if r.get("born") is not None:
@@ -293,10 +301,10 @@ def _validate(p):
                             and re.fullmatch(r"#[0-9a-fA-F]{6}", kit[k])
                             for k in ("primary", "accent")
                         )
-                        and kit["pattern"] in ("plain", "sash", "panels", "chevron"),
+                        and isinstance(kit["pattern"],str) and kit["pattern"] in TEMPLATES,
                         "Неизвестные цвета или рисунок формы",
                     )
-                if group == "players":
+                if group in ("players","staff"):
                     head = r.get("appearance")
                     if head is not None:
                         validate_photo(head)
@@ -319,6 +327,7 @@ def _validate(p):
                             and raw[25] == 6,
                             "Для головы нужен RGBA PNG 240×280 или 480×560",
                         )
+                if group == "players":
                     age = r.get("ageEstimate")
                     if age is not None:
                         require(
@@ -846,10 +855,18 @@ def match_input(p, roster_ids, personal_badges=None, portraits=None):
         organization=next(iter(domain["teams"].values()))["organization"],
     )
     if portraits is not None:
+        portfolio = scene_portraits.index(p, portraits, personal_badges, records={pid:p["players"][pid] for pid in domain["players"]})
+        palettes=portraits.flame.brands(p,personal_badges or {})[1]
         full_photos = lineup_photos.index(portraits)
         people = {pid: p["players"][pid] for pid in domain["players"]}
-        heads = portraits.index(people)
+        heads = portfolio
         for pid, person in domain["players"].items():
+            kit=person["visual"]["kit"]
+            kit["palette"]=palettes.get(kit["id"])
+            domain["teams"][kit["id"]]["visual"]["kit"] = kit
+            person["visual"]["fit"]=people[pid].get("portraitFit")
+            if photo := scene_portraits.embedded_photo(p, "players", pid, people[pid]):
+                person["visual"]["photo"] = photo
             if pid in full_photos:
                 person["visual"]["lineupPhoto"] = full_photos[pid]
             if pid in heads and not people[pid].get("appearance"):

@@ -42,6 +42,7 @@ jobs:
           cache-dependency-path: requirements-test.txt
       - run: python -m pip install -r requirements-test.txt -r requirements-native.txt
       - run: python -m tools.build_native
+      - run: python -m tools.ci_blender
       - run: python -m pytest -q
       - run: python -m backend.headless --seed 42 --ticks 1200
   browser:
@@ -64,12 +65,14 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: python -m pip install -r requirements-test.txt -r requirements-native.txt
       - run: python -m tools.build_native
+      - name: Install local CPU portrait renderer
+        run: python -m tools.ci_blender
       - working-directory: frontend
         run: |
           npm ci
           npm run build
           npx playwright install --with-deps chromium
-          npx playwright test r0.spec.ts r1.spec.ts r2.spec.ts career.spec.ts quick-match.spec.ts competitions.spec.ts staff.spec.ts training.spec.ts scouting.spec.ts --project "${{ matrix.project }}"
+          npx playwright test r0.spec.ts r1.spec.ts r2.spec.ts career.spec.ts quick-match.spec.ts portraits.spec.ts competitions.spec.ts staff.spec.ts training.spec.ts scouting.spec.ts --project "${{ matrix.project }}"
       - if: matrix.project == 'phone-portrait'
         run: node frontend/e2e/mobile-tls.mjs
       - uses: actions/upload-artifact@v4

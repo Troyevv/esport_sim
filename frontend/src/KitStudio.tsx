@@ -1,8 +1,10 @@
+import { isSynthetic } from "./FlamePortrait";
+import templates from "../../backend/data/kit-templates.json";
 import { useState } from "react";
 import { resolvePortrait } from "./portraits";
 import { GamePortrait, kitDesign, artwork } from "./GamePortrait";
 import {
-  playerAppearance,
+  playerAppearance, portraitCacheFor,
   teamKit,
   type Entity,
   type Pack,
@@ -12,7 +14,7 @@ import { useGarment } from "./wardrobe";
 
 function KitCredit({ kit }: { kit: ReturnType<typeof teamKit> }) {
   const art = artwork(kit);
-  const personal = useGarment(art ? kit?.id : undefined);
+  const personal = useGarment(kit?.design ? undefined : kit?.id);
   if (!kit) return <small>Нейтральная одежда</small>;
   if (personal)
     return (
@@ -44,8 +46,9 @@ export function KitPreview({
 }) {
   const [override, choose] = useState<string | null>(null);
   const [comparison, setComparison] = useState<string[] | null>(null);
-  const player = pack.players[id];
-  const head = playerAppearance(pack, id)?.image;
+  const player = pack.players[id] || pack.staff[id];
+  const staff = !!pack.staff[id];
+  const head = (staff ? player.appearance || portraitCacheFor(pack)[id] : playerAppearance(pack,id))?.image;
   const current = override ?? selected ?? "";
   const options = Object.entries(pack.teams).sort(([, a], [, b]) =>
     a.name.localeCompare(b.name),
@@ -82,7 +85,7 @@ export function KitPreview({
             <h3>{player.name}</h3>
             <p>
               {player.realName || player.name} ·{" "}
-              {head?.includes("/generated/") ? "Синтетический портрет" : head ? "Студийный портрет" : "Нейтральная внешность"}
+              {isSynthetic(head) ? "Синтетический портрет" : head ? "Студийный портрет" : "Нейтральная внешность"}
             </p>
           </header>
           <div className="kit-cards">
@@ -98,7 +101,7 @@ export function KitPreview({
                   <GamePortrait
                     showShoulders
                     name={player.name}
-                    head={head}
+                    head={head} fit={player.portraitFit} staff={staff}
                     kit={kit}
                   />
                   <label>
@@ -133,7 +136,7 @@ export function KitPreview({
           <GamePortrait
             showShoulders
             name={player.name}
-            head={head}
+            head={head} fit={player.portraitFit} staff={staff}
             kit={teamKit(pack, current)}
           />
           <div>
@@ -160,8 +163,9 @@ export function KitEditor({
   team,
   id,
   patch,
-  currentBadge,
+  currentBadge, palette,
 }: {
+  palette?: ReturnType<typeof kitDesign>;
   currentBadge?: ReturnType<typeof resolvePortrait>;
   team: Entity;
   id: string;
@@ -170,7 +174,7 @@ export function KitEditor({
   const badge = currentBadge || resolvePortrait(team.logo);
   const kit = {
     id,
-    name: team.name,
+    name: team.name, palette,
     design: team.kit,
     badge: badge?.image,
     badgeLicense: badge?.license,
@@ -207,10 +211,7 @@ export function KitEditor({
                 })
               }
             >
-              <option value="plain">Однотонная</option>
-              <option value="sash">Диагональ</option>
-              <option value="panels">Боковые вставки</option>
-              <option value="chevron">Шеврон</option>
+              {Object.entries(templates).map(([id,t])=><option key={id} value={id}>{t.name}</option>)}
             </select>
           </label>
         </div>

@@ -1,5 +1,8 @@
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import Response
+import re
+from fastapi.responses import FileResponse, JSONResponse, Response
+from .flame_library import FIT
+from .flame_wardrobe import TEMPLATES
 from starlette.concurrency import run_in_threadpool
 
 from . import lineup_photos, database, personal_portraits, scene_portraits
@@ -11,7 +14,7 @@ def portrait_router(app):
     @routes.get("/status")
     async def status():
         library = app.state.store.portraits
-        return dict(library.status(), lineupCount=len(lineup_photos.index(library)))
+        return dict(library.status(), studio=library.flame.status(), lineupCount=len(lineup_photos.index(library)))
 
     @routes.post("/pause")
     async def pause():
@@ -50,7 +53,8 @@ def portrait_router(app):
     async def index(key: str, revision: int):
         store = app.state.store
         try:
-            return scene_portraits.index(database.get(store.db, key, revision), store.portraits)
+            pack = database.get(store.db, key, revision)
+            return scene_portraits.index(pack, store.portraits, store.badges.index(pack))
         except ValueError as exc:
             raise HTTPException(404, str(exc)) from exc
 
@@ -78,6 +82,30 @@ def portrait_router(app):
     @routes.get("/kit-index")
     async def kit_index():
         return personal_portraits.installed_kits(app.state.store.portraits)
+
+    @routes.api_route("/flame/{person}/{edition}",methods=["GET","HEAD"])
+    def studio_frame(person:str, edition:str, team:str="", primary:str="", accent:str="", pattern:str="", fit:str="", staff:bool=False, focus:bool=False):
+        if not all(re.fullmatch(r"[a-f0-9]{64}",v) for v in (person,edition)) or len(team)>128:
+            raise HTTPException(404)
+        design=None
+        if primary or accent or pattern:
+            if pattern not in TEMPLATES or not all(re.fullmatch(r"#[a-fA-F0-9]{6}",v) for v in (primary,accent)):
+                raise HTTPException(422,"Некорректный дизайн")
+            design=dict(primary=primary.lower(),accent=accent.lower(),pattern=pattern)
+        adjustment={}
+        if fit:
+            values=fit.split(",")
+            if len(values)!=4 or not all(re.fullmatch(r"-?[0-6]",v) for v in values):
+                raise HTTPException(422,"Некорректные мерки")
+            adjustment={k:int(v) for k,v in zip(FIT,values) if int(v)}
+        try:
+            status,data=app.state.store.portraits.flame.frame(person,edition,team,design,adjustment,staff,focus)
+        except KeyError:
+            raise HTTPException(404,"Неизвестный персонаж или клуб")
+        if status==200:
+            return FileResponse(data,media_type="image/png",headers={"Cache-Control":"private, no-cache"})
+        return JSONResponse({"state":"queued" if status==202 else "unavailable","detail":data},
+            status_code=status,headers={"Cache-Control":"no-store","Retry-After":"3"})
 
     @routes.get("/generated/{digest}")
     def generated(digest: str):
