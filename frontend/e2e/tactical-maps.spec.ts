@@ -5,7 +5,8 @@ import { performance } from "node:perf_hooks";
 import { openLab, resetLab } from "./openLab";
 
 test.afterEach(async ({ request, baseURL }, info) => {
-  if (process.env.ESPORT_TACTICAL_MAPS && info.status !== "skipped") await resetLab(request, baseURL!);
+  if (process.env.ESPORT_TACTICAL_MAPS && info.status !== "skipped")
+    await resetLab(request, baseURL!);
 });
 
 test.use({
@@ -96,6 +97,20 @@ if (process.env.ESPORT_TACTICAL_MAPS)
       (m: { id: string }) => m.id !== "depo",
     );
     const filter = process.env.TACTICAL_MAP;
+    const installed = maps.map((m: { id: string }) => m.id).sort();
+    if (filter) expect(installed).toContain(filter);
+    else
+      expect(installed).toEqual([
+        "de_ancient",
+        "de_anubis",
+        "de_cache",
+        "de_dust2",
+        "de_inferno",
+        "de_mirage",
+        "de_nuke",
+        "de_train",
+        "de_vertigo",
+      ]);
     for (const map of maps.filter(
       (m: { id: string }) => !filter || m.id === filter,
     )) {
@@ -134,10 +149,14 @@ if (process.env.ESPORT_TACTICAL_MAPS)
         await expect.poll(async () => (await state()).running).toBe(false);
         const paused = await state();
         const radar = page.getByTestId("radar");
-        const viewport = page.locator(".mx-radar-viewport").filter({ has: radar });
+        const viewport = page
+          .locator(".mx-radar-viewport")
+          .filter({ has: radar });
         const radarBox = await radar.boundingBox();
         const viewportBox = await viewport.boundingBox();
-        expect(Math.abs(radarBox!.height - viewportBox!.height)).toBeLessThanOrEqual(2);
+        expect(
+          Math.abs(radarBox!.height - viewportBox!.height),
+        ).toBeLessThanOrEqual(2);
         await radar.screenshot({ path: join(output, map.id + "-2d.png") });
         await page.evaluate(() => {
           performance.clearResourceTimings();

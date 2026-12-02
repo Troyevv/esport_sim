@@ -3,7 +3,8 @@ import { touchCamera } from "./touchCamera";
 import { openLab, resetLab } from "./openLab";
 
 test.afterEach(async ({ request, baseURL }, info) => {
-  if (process.env.ESPORT_TACTICAL_QA && info.status !== "skipped") await resetLab(request, baseURL!);
+  if (process.env.ESPORT_TACTICAL_QA && info.status !== "skipped")
+    await resetLab(request, baseURL!);
 });
 
 test("Mirage · общий матч в 2D и 2.5D @tactical", async ({
@@ -70,6 +71,25 @@ test("Mirage · общий матч в 2D и 2.5D @tactical", async ({
   await expect(
     page.getByRole("status").filter({ hasText: "2.5D недоступен" }),
   ).toBeVisible();
+  await page.unroute("**/*.mesh.gz");
+  await view.selectOption("tactical");
+  await expect(tactical).toHaveAttribute("data-ready", "true");
+  await tactical
+    .locator("canvas")
+    .first()
+    .evaluate((canvas) => {
+      const gl = (canvas as HTMLCanvasElement).getContext("webgl2");
+      const loss = gl?.getExtension("WEBGL_lose_context");
+      if (!loss)
+        throw new Error("В тестовом Chromium недоступна проверка потери WebGL");
+      loss.loseContext();
+    });
+  await expect(view).toHaveValue("radar");
+  await expect(page.getByTestId("radar")).toHaveAttribute("data-ready", "true");
+  await expect(
+    page.getByRole("status").filter({ hasText: "Потерян контекст WebGL" }),
+  ).toBeVisible();
+  expect((await state()).revision).toBe(before.revision);
   expect(errors).toEqual([]);
 });
 
