@@ -17,13 +17,16 @@ SAMPLES = 24
 
 
 class RendererUnavailable(RuntimeError):
-    """The OS cannot load the external renderer on this host."""
+    """The studio extension or its shared CPU ray library could not be loaded."""
 
 
 def recipe(key, age, sex):
-    mesh, beta = identity(key, age, sex)
+    _, beta = identity(key, age, sex)
     traits = look(key, age, sex)
-    traits["camera_x"] = camera_from_mesh(mesh)
+    # New careers get a portable pose. Archived recipes resolve their original
+    # view from the saved neutral mesh in render().
+    prefix = hashlib.sha256(("portrait-camera-1/" + key).encode()).hexdigest()[:4]
+    traits["camera_x"] = 0.018 + 0.135 * math.sin(int(prefix, 16))
     traits.update(details(key, age, sex, traits["hair"]))
     return dict(
         version=VERSION,
@@ -60,6 +63,12 @@ def render(
 ):
     from backend import _portrait_native
     from .embree import buffers, display
+    from backend.cs2_rays import _library_path
+
+    try:
+        _library_path()
+    except RuntimeError as exc:
+        raise RendererUnavailable(str(exc)) from exc
     from .worker import thread_budget
     import cv2
 

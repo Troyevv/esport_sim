@@ -33,8 +33,8 @@ struct Scene {
   bool has_cards = false;
   std::unique_ptr<esport::TriangleScene> bvh;
 
-  bool trace(Vec origin, Vec dir, float distance, uint32_t seed,
-             Surface &out, bool visibility_only = false) const {
+  bool trace(Vec origin, Vec dir, float distance, uint32_t seed, Surface &out,
+             bool visibility_only = false) const {
     RTCRayHit ray{};
     ray.ray.org_x = origin.x;
     ray.ray.org_y = origin.y;
@@ -61,14 +61,16 @@ struct Scene {
         return a.*field * r + b.*field * t + c.*field * s;
       };
       int mat = materials[idx];
-      if (visibility_only && mat != 18) return true;
+      if (visibility_only && mat != 18)
+        return true;
       float u = at(&Vertex::u), v = at(&Vertex::v);
       if (mat == 18 && tex[3].sample(u, v)[3] * at(&Vertex::density) <
                            random01(seed + idx)) {
         ray.ray.tnear = ray.ray.tfar + .000012f;
         continue;
       }
-      if (visibility_only) return true;
+      if (visibility_only)
+        return true;
       Vec normal = unit(at(&Vertex::normal));
       if (dot(normal, dir) > 0)
         normal = normal * (-1);
@@ -87,7 +89,8 @@ struct Scene {
     return false;
   }
 
-  Vec shade(const Surface &hit, Vec view, uint32_t seed, uint32_t sequence) const {
+  Vec shade(const Surface &hit, Vec view, uint32_t seed,
+            uint32_t sequence) const {
     const int mat = hit.mat;
     Vec n = hit.n, base = colors[mat];
     float roughness = .63f;
@@ -151,21 +154,23 @@ struct Scene {
     const auto ao = disk[sequence & 255];
     Vec ambient_dir = tangent * ao.x + bitangent * ao.y + n * ao.z;
     Surface blocker{};
-    bool occluded = trace(origin, ambient_dir, .065f, seed + 291, blocker, true);
+    bool occluded =
+        trace(origin, ambient_dir, .065f, seed + 291, blocker, true);
     Vec irradiance = Vec{.53f, .65f, .73f} * (occluded ? .095f : .29f);
     Vec highlight{};
     for (size_t i = 0; i < lights.size(); ++i) {
       const auto &light = lights[i];
       const LightFrame &frame = light_frames()[i];
-      const auto point = disk[(sequence * (2*i + 3) + i * 59) & 255];
+      const auto point = disk[(sequence * (2 * i + 3) + i * 59) & 255];
       Vec to_light = light.pos + frame.u * point.x + frame.v * point.y - hit.p;
       float d = std::sqrt(dot(to_light, to_light));
       Vec l = to_light * (1 / d);
       float cosine = std::max(0.f, dot(n, l));
-      if (cosine <= 0 || trace(origin, l, d, seed + 239 * i + 1000, blocker, true))
+      if (cosine <= 0 ||
+          trace(origin, l, d, seed + 239 * i + 1000, blocker, true))
         continue;
-      float intensity =
-          light.power * std::max(0.f, -dot(frame.target, l)) / (9.8696044f * d * d);
+      float intensity = light.power * std::max(0.f, -dot(frame.target, l)) /
+                        (9.8696044f * d * d);
       irradiance = irradiance + light.color * (intensity * cosine);
       Vec half = unit(l + view);
       // GGX dielectric response of the studio's Principled materials. Account
@@ -179,7 +184,8 @@ struct Scene {
       float g = cosine * std::sqrt(nv * nv * (1 - aa) + aa) +
                 nv * std::sqrt(cosine * cosine * (1 - aa) + aa);
       float specular = mat == 18 ? .006f : (mat >= 14 ? .009f : .0168f);
-      if (mat == 1 || mat == 2) specular = .024f;
+      if (mat == 1 || mat == 2)
+        specular = .024f;
       float fresnel = specular + (1 - specular) * std::pow(1 - vh, 5.f);
       float spec = aa * fresnel / std::max(1e-7f, 2 * g * q * q);
       highlight = highlight + light.color * (intensity * cosine * spec);
@@ -302,11 +308,13 @@ py::tuple render(const std::filesystem::path &library, Array<float> points,
           float mean = 0, scatter = 0;
           int first_material = -2;
           bool boundary = false;
-          const float sx = random01(hash(pixel)), sy = random01(hash(pixel + 2941));
+          const float sx = random01(hash(pixel)),
+                      sy = random01(hash(pixel + 2941));
           for (int s = 0; s < spp; ++s) {
             uint32_t seed =
                 hash(uint32_t(pixel) * 2654435761u + uint32_t(s) * 1013904223u);
-            // Both coordinates cover the pixel even if convergence is reached early.
+            // Both coordinates cover the pixel even if convergence is reached
+            // early.
             float jx = std::fmod(sx + .754877666f * s, 1.f);
             float jy = std::fmod(sy + .569840296f * s, 1.f);
             Vec origin = camera + right * ((x + jx - width * .5f) * scale) +
@@ -314,12 +322,14 @@ py::tuple render(const std::filesystem::path &library, Array<float> points,
             Surface h{};
             bool visible = scene.trace(origin, dir, 2, seed + 781, h);
             int material = visible ? h.mat : -1;
-            if (s == 0) first_material = material;
+            if (s == 0)
+              first_material = material;
             boundary |= material != first_material;
             float lum = 0;
             if (visible) {
               ++hits;
-              Vec radiance = scene.shade(h, dir * (-1), seed, hash(pixel) + s * 97u);
+              Vec radiance =
+                  scene.shade(h, dir * (-1), seed, hash(pixel) + s * 97u);
               sum = sum + radiance;
               lum = dot(radiance, {.2126f, .7152f, .0722f});
               if (h.mat == 3 || h.mat == 4 || h.mat == 7 || h.mat == 8)
@@ -329,11 +339,13 @@ py::tuple render(const std::filesystem::path &library, Array<float> points,
             float delta = lum - mean;
             mean += delta / count;
             scatter += delta * (lum - mean);
-            // Continue to full coverage for subpixel features, transparent cards
-            // and mixed materials. Flat, consistently lit fabric needs fewer rays.
+            // Continue to full coverage for subpixel features, transparent
+            // cards and mixed materials. Flat, consistently lit fabric needs
+            // fewer rays.
             float tolerance = .0012f + .040f * mean;
             bool fine_detail = material == 1 || material == 2 || material >= 9;
-            if ((count % 4) == 0 && (!fine_detail || count >= 8) && !boundary && material != 18 &&
+            if ((count % 4) == 0 && (!fine_detail || count >= 8) && !boundary &&
+                material != 18 &&
                 scatter < count * (count - 1) * tolerance * tolerance)
               break;
           }

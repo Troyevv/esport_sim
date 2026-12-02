@@ -262,22 +262,32 @@ def add_features(scene, v, l, key):
         w /= w.sum(1, keepdims=True)
         return points + np.sum(w[:, :, None] * (v[i] - REST[i]), axis=1)
 
-    def line(points, r, mat):
-        a = np.arange(5) * 2 * np.pi / 5
-        d = norm(np.gradient(points, axis=0))
-        side = norm(np.cross(d, np.array([0, 0, 1.0])))
-        normal = norm(np.cross(d, side))
-        fade = (0.07 + 0.93 * np.sin(np.linspace(0, np.pi, len(points))) ** 0.6) * r
-        scene.grid(
-            points[:, None, :]
-            + fade[:, None, None]
-            * (
-                side[:, None, :] * np.cos(a)[None, :, None]
-                + normal[:, None, :] * np.sin(a)[None, :, None]
-            ),
-            mat,
-            wrap=True,
+    def lines(points, radii, mat):
+        # Tessellate all equal-length fibres together, preserving per-hair triangle order.
+        count, length, _ = points.shape
+        angle = np.arange(5) * (2 * np.pi / 5)
+        direction = norm(np.gradient(points, axis=1))
+        left = norm(np.cross(direction, [0.0, 0.0, 1.0]))
+        normal = norm(np.cross(direction, left))
+        fade = 0.07 + 0.93 * np.sin(np.linspace(0, np.pi, length)) ** 0.6
+        rings = (
+            left[:, :, None, :] * np.cos(angle)[None, None, :, None]
+            + normal[:, :, None, :] * np.sin(angle)[None, None, :, None]
         )
+        rings = (
+            points[:, :, None, :]
+            + radii[:, None, None, None] * fade[None, :, None, None] * rings
+        )
+        idx = np.arange(count * length * 5).reshape(count, length, 5)
+        top, bottom = idx[:, :-1], idx[:, 1:]
+        right, diag = np.roll(top, -1, 2), np.roll(bottom, -1, 2)
+        faces = np.stack(
+            (np.stack((top, bottom, right), -1), np.stack((right, bottom, diag), -1)), 3
+        )
+        scene.mesh(rings, faces, mat)
+
+    def line(points, r, mat):
+        lines(points[None], np.array([r]), mat)
 
     for side in (-1, 1):
         x = np.linspace(0.018, 0.044, 30)
@@ -332,15 +342,18 @@ def add_features(scene, v, l, key):
             )
             return np.stack([side * x, y, z], -1)
 
-        for j in range(155):
-            u = rng.uniform(0.005, 0.974)
-            t = np.linspace(0, 1, 6)
-            p = guide(u + t * 0.033)
-            p[:, 1] += (
-                rng.uniform(-0.0028, 0.0016) + t * (0.0036 - 0.0033 * u)
-            ) * np.sin(np.pi * u) ** 0.38
-            p[:, 2] += 0.0007 + 0.00045 * np.sin(np.pi * t)
-            line(track(p), rng.uniform(0.00015, 0.00034), 13)
+        # Each row consumes the same three consecutive RNG draws as the saved recipe.
+        values = rng.uniform(
+            [0.005, -0.0028, 0.00015], [0.974, 0.0016, 0.00034], (155, 3)
+        )
+        u = values[:, 0:1]
+        t = np.linspace(0, 1, 6)[None, :]
+        p = guide(u + t * 0.033)
+        p[:, :, 1] += (values[:, 1:2] + t * (0.0036 - 0.0033 * u)) * np.sin(
+            np.pi * u
+        ) ** 0.38
+        p[:, :, 2] += 0.0007 + 0.00045 * np.sin(np.pi * t)
+        lines(track(p.reshape(-1, 3)).reshape(p.shape), values[:, 2], 13)
         # Small number of interlocking masses beneath the fine hairs.
         for j in range(5):
             t = np.linspace(0.02, 0.98, 38)

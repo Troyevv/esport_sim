@@ -32,6 +32,8 @@ def generate(folder, cases):
             workers = thread_budget()
             start = perf_counter()
             spec = recipe(*case["seed"])
+            # Reopen the original A recipe so both renderers share the same camera.
+            spec["look"].pop("camera_x", None)
             info = render(
                 plate, spec, case["cut"], shared=root / "identity", workers=workers
             )

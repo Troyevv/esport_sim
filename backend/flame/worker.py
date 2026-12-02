@@ -28,10 +28,11 @@ def thread_budget():
             allowed = min(allowed, max(1, int(quota) // int(period)))
     except (OSError, ValueError):
         pass
-    # Reserve a core for the UI. Re-evaluate external pressure between portraits.
+    # Subtract this worker from measured load. Spare capacity returns to the
+    # low-priority process during idle periods. The match gate overrides any budget.
     own = current_process().cpu_percent() / 100
     idle = math.ceil(allowed * (1 - psutil.cpu_percent() / 100) + own)
-    return max(1, min(8, allowed - 1, idle))
+    return max(1, min(8, allowed, idle))
 
 
 def serve(channel):
@@ -42,7 +43,7 @@ def serve(channel):
         owner.nice(psutil.BELOW_NORMAL_PRIORITY_CLASS if os.name == "nt" else 10)
     except (psutil.Error, OSError):
         pass
-    from .render import render
+    from .render import render, RendererUnavailable
 
     while True:
         try:
@@ -51,9 +52,11 @@ def serve(channel):
             return
         try:
             info = render(*args[:4], shared=args[4])
-            channel.send((True, info))
+            channel.send(("ready", info))
+        except (ImportError, RendererUnavailable) as exc:
+            channel.send(("unavailable", str(exc)))
         except Exception:
-            channel.send((False, traceback.format_exc()))
+            channel.send(("error", traceback.format_exc()))
 
 
 class StudioProcess:
@@ -131,13 +134,17 @@ class StudioProcess:
                     raise InterruptedError("Studio shutdown")
                 if not self.child.is_alive():
                     raise RuntimeError("Процесс рендера завершился до записи портрета")
-            success, result = self.channel.recv()
+            state, result = self.channel.recv()
         except (OSError, EOFError):
             if self.closed:
                 raise InterruptedError("Studio shutdown") from None
             raise RuntimeError(
                 "Процесс рендера завершился до записи портрета"
             ) from None
-        if not success:
+        if state == "unavailable":
+            from .render import RendererUnavailable
+
+            raise RendererUnavailable(result)
+        if state != "ready":
             raise RuntimeError(result)
         return result

@@ -32,10 +32,11 @@ inline float lin(float x) {
     }
     return v;
   }();
-  if (x > 1.f) return std::pow((x + .055f) / 1.055f, 2.4f);
+  if (x > 1.f)
+    return std::pow((x + .055f) / 1.055f, 2.4f);
   float index = std::max(0.f, x) * 4096;
   int i = std::min(4095, int(index));
-  return table[i] + (table[i+1] - table[i]) * (index-i);
+  return table[i] + (table[i + 1] - table[i]) * (index - i);
 }
 inline Vec linear(Vec v) { return {lin(v.x), lin(v.y), lin(v.z)}; }
 inline uint32_t hash(uint32_t x) {
@@ -59,9 +60,9 @@ struct Texture {
     std::array<float, 4> result{};
     for (int k = 0; k < 4; ++k) {
       auto p = [&](int i, int j) { return float(pixels[(j * w + i) * 4 + k]); };
-      float top = p(a,b) + (p(c,b) - p(a,b)) * (x-a);
-      float bottom = p(a,d) + (p(c,d) - p(a,d)) * (x-a);
-      result[k] = (top + (bottom-top)*(y-b)) * (1.f/255.f);
+      float top = p(a, b) + (p(c, b) - p(a, b)) * (x - a);
+      float bottom = p(a, d) + (p(c, d) - p(a, d)) * (x - a);
+      result[k] = (top + (bottom - top) * (y - b)) * (1.f / 255.f);
     }
     return result;
   }
@@ -88,27 +89,33 @@ constexpr std::array<Light, 4> lights{
      {{.21f, .36f, -.29f}, {1, .80f, .66f}, 3.6f, .175f},
      {{-.09f, .14f, .42f}, {1, .98f, .95f}, .33f, .0275f}}};
 
-struct DiskSample { float x, y, z; };
+struct DiskSample {
+  float x, y, z;
+};
 inline const auto &hemisphere_samples() {
   static const auto samples = [] {
     std::array<DiskSample, 256> values{};
-    for (int i=0; i<256; ++i) {
+    for (int i = 0; i < 256; ++i) {
       float t = (i + .5f) / 256.f;
       float angle = 2.39996323f * i;
-      values[i] = {std::sqrt(t)*std::cos(angle), std::sqrt(t)*std::sin(angle), std::sqrt(1-t)};
+      values[i] = {std::sqrt(t) * std::cos(angle),
+                   std::sqrt(t) * std::sin(angle), std::sqrt(1 - t)};
     }
     return values;
   }();
   return samples;
 }
-struct LightFrame { Vec target, u, v; };
+struct LightFrame {
+  Vec target, u, v;
+};
 inline const auto &light_frames() {
   static const auto frames = [] {
     std::array<LightFrame, 4> values{};
-    for (size_t i=0; i<lights.size(); ++i) {
-      Vec axis = unit(Vec{0,-.02f,0} - lights[i].pos);
-      Vec u = unit(cross(axis, {0,1,0}));
-      values[i] = {axis, u * lights[i].radius, cross(axis,u)*lights[i].radius};
+    for (size_t i = 0; i < lights.size(); ++i) {
+      Vec axis = unit(Vec{0, -.02f, 0} - lights[i].pos);
+      Vec u = unit(cross(axis, {0, 1, 0}));
+      values[i] = {axis, u * lights[i].radius,
+                   cross(axis, u) * lights[i].radius};
     }
     return values;
   }();
