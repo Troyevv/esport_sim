@@ -9,7 +9,12 @@ let current: Recording | undefined;
 
 export function useEpisode(frame: Frame) {
   const world = frame.world;
-  const scope = JSON.stringify([frame.context, world.view, world.map.id, world.map.version]);
+  const scope = JSON.stringify([
+    frame.context,
+    world.view,
+    world.map.id,
+    world.map.version,
+  ]);
   const session = useMemo(() => {
     if (current?.scope !== scope) current = { scope };
     return current;
@@ -41,7 +46,10 @@ export function useEpisode(frame: Frame) {
       return;
     }
     if (world.tick > previous.tick) frames.push({ world });
-    if (world.tick - frames[0].world.tick >= 1800 || world.match?.phase === "finished")
+    if (
+      world.tick - frames[0].world.tick >= 1800 ||
+      world.match?.phase === "finished"
+    )
       finish();
   }, [world, session]);
   return { recording: !!session.active, saved: session.saved, begin, finish };

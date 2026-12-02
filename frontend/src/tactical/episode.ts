@@ -27,11 +27,16 @@ export class EpisodeClock implements PresentationClock {
   private since = 0;
   private speed = 0;
   private tracks = new Map<string, Pose[]>();
-  set(a: Frame["world"], b: Frame["world"] | undefined, rate: number) {
+  set(
+    a: Frame["world"],
+    b: Frame["world"] | undefined,
+    rate: number,
+    since = performance.now(),
+  ) {
     this.present = a;
     this.next = b;
     this.speed = rate;
-    this.since = performance.now();
+    this.since = since;
     this.tracks.clear();
     const span = b ? b.tick - a.tick : 0;
     const same =

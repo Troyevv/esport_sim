@@ -40,8 +40,7 @@ export default function TacticalView(props: TacticalProps) {
   const host = useRef<HTMLDivElement>(null),
     api = useRef<TacticalCamera | null>(null);
   const map = props.frame.world.map;
-  const watched =
-    props.frame.world.agents.find((a) => a.id === props.selected);
+  const watched = props.frame.world.agents.find((a) => a.id === props.selected);
   const activeLayer =
     layer === "auto"
       ? map.layers?.lower &&

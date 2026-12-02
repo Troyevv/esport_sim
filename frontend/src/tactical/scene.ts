@@ -133,7 +133,9 @@ export async function createScene(
   const layerCenters = new Map<string, THREE.Vector3>();
   for (const layer of new Set(terrain.children.map((tile) => tile.name))) {
     const box = new THREE.Box3();
-    terrain.children.filter((tile) => tile.name === layer).forEach((tile) => box.expandByObject(tile));
+    terrain.children
+      .filter((tile) => tile.name === layer)
+      .forEach((tile) => box.expandByObject(tile));
     layerCenters.set(layer, box.getCenter(new THREE.Vector3()));
   }
   let fittedLayer = latest.current.layer;

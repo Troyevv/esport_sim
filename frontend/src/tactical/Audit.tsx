@@ -4,6 +4,7 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import type { Frame } from "../session";
@@ -47,6 +48,8 @@ export default function Audit({
     [effects, setEffects] = useState(true);
   const [toolbar, setToolbar] = useState<HTMLDivElement | null>(null);
   const [playback] = useState(() => new EpisodeClock());
+  const startIndex = useRef(index);
+  const anchor = useRef({ tick: 0, time: 0 });
   const record = clip?.frames[index];
   const actor =
     record?.world.agents.find((a) => a.id === selected) ??
@@ -70,25 +73,48 @@ export default function Audit({
       } satisfies Frame),
     [record, index, running, speed, radars],
   );
+  // One wall-clock origin per play/speed change. A late browser paint can skip
+  // confirmed frames without slowing the recorded match or inventing positions.
   useLayoutEffect(() => {
-    if (record && clip)
-      playback.set(
-        record.world,
-        clip.frames[index + 1]?.world,
-        running ? speed : 0,
-      );
+    if (running && clip) {
+      anchor.current = {
+        tick: clip.frames[startIndex.current].world.tick,
+        time: performance.now(),
+      };
+    }
+  }, [clip, running, speed]);
+  useLayoutEffect(() => {
+    startIndex.current = index;
+    if (!record || !clip) return;
+    const rate = running ? speed : 0;
+    const at = running
+      ? anchor.current.time +
+        ((record.world.tick - anchor.current.tick) * 100) / speed
+      : performance.now();
+    playback.set(record.world, clip.frames[index + 1]?.world, rate, at);
   }, [record, clip, index, speed, running, playback]);
   useEffect(() => {
-    if (!running || !clip || !record) return;
-    const next = clip.frames[index + 1];
-    if (!next) {
-      play(false);
-      return;
+    if (!running || !clip) return;
+    let i = startIndex.current;
+    let timer: ReturnType<typeof setTimeout>;
+    const { tick, time } = anchor.current;
+    function step() {
+      const frames = clip!.frames;
+      const now = performance.now();
+      const visibleTick = tick + ((now - time) * speed) / 100;
+      while (i + 1 < frames.length && frames[i + 1].world.tick <= visibleTick)
+        i++;
+      seek(i);
+      if (i === frames.length - 1) {
+        play(false);
+        return;
+      }
+      const next = time + ((frames[i + 1].world.tick - tick) * 100) / speed;
+      timer = setTimeout(step, Math.max(1, next - now));
     }
-    const duration = ((next.world.tick - record.world.tick) * 100) / speed;
-    const timer = setTimeout(() => seek(index + 1), Math.max(1, duration));
+    step();
     return () => clearTimeout(timer);
-  }, [index, running, clip, speed, record]);
+  }, [running, speed, clip]);
   function jump(i: number) {
     play(false);
     seek(i);
@@ -111,7 +137,10 @@ export default function Audit({
           if (!events.has(id))
             events.set(id, {
               index: i,
-              label: clock(e.tick - clip.frames[0].world.tick) + " · " + (e.text || eventNames[e.kind]),
+              label:
+                clock(e.tick - clip.frames[0].world.tick) +
+                " · " +
+                (e.text || eventNames[e.kind]),
             });
         }
       });
@@ -270,7 +299,10 @@ export default function Audit({
                   className="episode-play"
                   aria-label={running ? "Пауза" : "Воспроизвести"}
                   onClick={() => {
-                    if (index === clip.frames.length - 1) seek(0);
+                    if (index === clip.frames.length - 1) {
+                      startIndex.current = 0;
+                      seek(0);
+                    }
                     play(!running);
                   }}
                 >

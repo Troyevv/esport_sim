@@ -1,6 +1,6 @@
 // Create a local, self-contained interactive review; no server or Steam at playback.
 import { build } from "esbuild";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, readdir, writeFile } from "node:fs/promises";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
@@ -22,10 +22,12 @@ const entry = `
 import React from "react";
 import {createRoot} from "react-dom/client";
 import Audit from "./src/tactical/Audit";
+import { Assets } from "pixi.js";
 const data = id => new Blob([Uint8Array.from(atob(document.getElementById(id).textContent), c=>c.charCodeAt(0))]);
 async function open() {
   const initial = await new Response(data("clip").stream().pipeThrough(new DecompressionStream("gzip"))).json();
   const radars=Object.fromEntries([...document.querySelectorAll("[data-radar]")].map(e=>[e.dataset.radar,"data:image/png;base64,"+e.textContent]));
+  for (const icon of document.querySelectorAll("[data-icon]")) Assets.add({alias:"/scorebot/"+icon.dataset.icon,src:"data:image/svg+xml;base64,"+icon.textContent});
   createRoot(document.getElementById("root")).render(<Audit radars={radars} initial={initial} packages={{normal:data("normal"),mobile:data("mobile")}}/>);
 }
 open().catch(()=>{document.getElementById("root").textContent="Не удалось открыть локальную запись.";});
@@ -81,7 +83,21 @@ for (const layer of [
     png.toString("base64") +
     "</script>";
 }
-let fonts = "";
+const iconRoot = join(root, "public/scorebot");
+for (const file of (await readdir(iconRoot)).filter((name) =>
+  name.endsWith(".svg"),
+)) {
+  blocks +=
+    '<script type="application/octet-stream" data-icon="' +
+    file +
+    '">' +
+    (await readFile(join(iconRoot, file))).toString("base64") +
+    "</script>";
+}
+let fonts =
+  "/* " +
+  (await readFile(join(iconRoot, "NOTICE.txt"), "utf8")).replaceAll("*/", "") +
+  " */";
 for (const [family, file, license] of [
   ["Oswald", "Oswald-Variable.ttf", "Oswald-OFL.txt"],
   ["Manrope", "Manrope-Variable.ttf", "Manrope-OFL.txt"],
