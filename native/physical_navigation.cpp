@@ -309,7 +309,7 @@ bool enters_fire(const Point &start, const Point &next, const Hazard &hazard) {
 } // namespace
 
 MoveResult PhysicalNavigation::walk(MotionState &actor, const Point &goal, double pace,
-                                    const std::vector<Hazard> &fire) const {
+                                    const std::vector<Hazard> &fire, bool revise_crossing, std::optional<AreaId> contested) const {
     check_point(actor.position);
     check_point(goal);
     if (!std::isfinite(pace))
@@ -330,6 +330,7 @@ MoveResult PhysicalNavigation::walk(MotionState &actor, const Point &goal, doubl
         return result;
     }
     std::set<AreaId> avoided;
+    if (contested && *contested != *zone && *contested != actor.area) avoided.insert(*contested);
     for (const auto &[center, radius] : fire) {
         check_point(center);
         if (!std::isfinite(radius))
@@ -376,6 +377,9 @@ MoveResult PhysicalNavigation::walk(MotionState &actor, const Point &goal, doubl
         if (pace >= 0) {
             actor.area = std::get<3>(node);
             ++result.consumed;
+            // Finish the portal already underfoot. Do not spend the rest of
+            // this tick following a superseded route beyond its landing.
+            if (revise_crossing && crossing && dest != actor.destination) break;
         }
     }
     actor.path.erase(actor.path.begin(), actor.path.begin() + result.consumed);

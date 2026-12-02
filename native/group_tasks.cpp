@@ -148,7 +148,7 @@ Json AgentTurn::execute_group_task(const Json &offer) {
     const bool approach = mobile && sender_alive && (staged || offer.at("state") == "help");
     if (approach && distance(pos, origin) > (staged ? 12 : 14) && !cover_from_place(a, origin, point)) {
         bool moved =
-            grid ? grid->walk(a, Json::array({origin[0], origin[1]}), 2 * move_speed(player), grid_fire, true)
+            grid ? grid_move(Json::array({origin[0], origin[1]}), 2, true)
                  : move(origin, 2);
         if (!moved) {
             close_duty(*this, "decline");

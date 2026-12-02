@@ -67,7 +67,7 @@ Json sighting(Json &a, const Json &b, const Json &prior, const Json &previous, i
     const double speed = continuous ? distance(xyz(prior), xyz(b)) : 0;
     if (continuous)
         sight["speed"] = speed;
-    sight["weapon"] = b.at("weapon");
+    sight["weapon"] = b.contains("motion") && b.at("motion").at("knife") == true ? Json("Knife") : b.at("weapon");
     int direction = int(std::nearbyint(b.at("heading").get<double>() / (std::numbers::pi / 4))) % 8;
     sight["bodySector"] = (direction + 8) % 8;
     sight["groupSize"] = nearby;

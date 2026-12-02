@@ -116,7 +116,7 @@ Json AgentTurn::group_assist(const Json &request) {
     }
     if (mobile && mate != squad.end() && (request.at("state") == "help" || request.at("state") == "stage") &&
         distance(actor_point(a), origin) > 14) {
-        const bool moved = grid ? grid->walk(a, Json::array({origin[0], origin[1]}), 2 * move_speed(player), grid_fire, true)
+        const bool moved = grid ? grid_move(Json::array({origin[0], origin[1]}), 2, true)
                                 : move(origin, 2);
         signal_group("support", moved ? "joining" : "decline", point, task);
         if (!moved)

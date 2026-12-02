@@ -203,6 +203,7 @@ Combat::Combat(std::shared_ptr<const PhysicalNavigation> planner, std::vector<st
     : planner_(std::move(planner)), sensors_(std::in_place, planner_, std::move(materials)) {}
 
 void Combat::shoot(Json &w, const Json &cfg, Json &agent, const Json &sight, Json *victim) const {
+    if (agent.contains("motion") && (agent.at("motion").at("knife") == true || agent.at("ready") > w.at("tick"))) return;
     const std::string weapon = agent.at("weapon");
     const auto &spec = cfg.at("weapons").at(weapon);
     Tick now = w.at("tick");

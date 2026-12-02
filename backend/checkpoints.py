@@ -102,7 +102,7 @@ def upgrade_match(db, world):
 def validate_current(world):
     if "agentPolicy" in world and (type(world["agentPolicy"]) is not int or world["agentPolicy"] not in range(1, AGENT_POLICY + 1)):
         raise CheckpointError("Неизвестная версия индивидуального ИИ")
-    if world.get("agentPolicy") == 12:
+    if world.get("agentPolicy", 0) >= 12:
         from .match_rules import RULES
 
         profile = world.get("series", {}).get("profile", {})

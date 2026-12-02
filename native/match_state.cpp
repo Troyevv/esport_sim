@@ -139,7 +139,7 @@ class MatchState::Impl {
             opening = std::make_shared<OpeningMap>(objectives);
         }
         if (state.contains("agentPolicy") && (!state.at("agentPolicy").is_number_integer() ||
-                                              (state.at("agentPolicy") < 1 || state.at("agentPolicy") > 12)))
+                                              (state.at("agentPolicy") < 1 || state.at("agentPolicy") > 13)))
             throw std::invalid_argument("Неизвестная версия индивидуального ИИ");
         if (spatial_grenades(state) && config.contains("utility")) {
             config.at("utility").at("Дым")[1] = 200;
@@ -156,6 +156,15 @@ class MatchState::Impl {
             throw std::invalid_argument("Некорректное состояние матча");
         std::set<std::string> ids;
         for (const auto &a : state.at("agents")) {
+            if (state.value("agentPolicy", 0) >= 13) {
+                const auto m = a.find("motion");
+                if (m == a.end() || !m->is_object() || !m->contains("mode") ||
+                    !(m->at("mode") == "idle" || m->at("mode") == "run" || m->at("mode") == "walk" || m->at("mode") == "crouch") ||
+                    !m->contains("knife") || !m->at("knife").is_boolean() ||
+                    !m->contains("speed") || !m->at("speed").is_number() || m->at("speed") < 0 ||
+                    !m->contains("stride") || !m->at("stride").is_number() || m->at("stride") < 0 || m->at("stride") >= 96)
+                    throw std::invalid_argument("Повреждено сохранённое состояние движения");
+            }
             if (!ids.insert(a.at("id").get<std::string>()).second || !a.at("knowledge").is_object())
                 throw std::invalid_argument("Некорректное состояние игрока");
         }

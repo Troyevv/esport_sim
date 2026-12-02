@@ -279,6 +279,7 @@ class Store:
             self.paused_stamp = None
             world = state["world"]
             start = world["tick"]
+            start_round = world.get("round")
             samples = []
             ticks = state["speed"] * periods
             is_match = world["version"] == 2
@@ -325,6 +326,11 @@ class Store:
         if reusable:
             self.match_owner = (stamp, owner)
         self.published_state = (stamp, state)
+        # Native batches contain side-scoped visibility. Never backfill across a round
+        # boundary where club sides and the current set of observations can change.
+        if is_match and world["round"] != start_round:
+            self.motion.clear()
+            samples = []
         self.motion.append((state["context"], start, world["tick"], samples, state["speed"]))
         return True
 
@@ -370,7 +376,8 @@ class Store:
                     list(self.motion)[:-1]
                 ):
                     if (
-                        prior_context != context
+                        not batch
+                        or prior_context != context
                         or right != start
                         or prior_speed != speed
                     ):
@@ -388,6 +395,10 @@ class Store:
                     ):
                         tracks[ident] = [sample[ident][0] for sample in samples]
                 world["motion"] = {"startTick": start, "tracks": tracks}
+                states = {ident: [sample[ident][2] for sample in samples] for ident in tracks
+                          if all(len(sample[ident]) > 2 for sample in samples)}
+                if states:
+                    world["motion"]["statesV1"] = states
         return state
 
     def result(self, command_id):

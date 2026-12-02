@@ -3,6 +3,7 @@ from dataclasses import asdict
 from functools import lru_cache
 import json
 from math import pi
+from pathlib import Path
 from . import engine, match_rules
 
 from . import _match_native, cs2_maps, tactics
@@ -26,6 +27,7 @@ _RULEBOOK = json.dumps(
             orders={side: {site: match_rules.role_orders(side, site) for site in ("A", "B")}
                     for side in ("T", "CT")},
         ),
+        mobility=json.loads((Path(__file__).parent / "data/cs2-motion-2000950.json").read_text())["weapons"],
         prices=PRICES,
         boardLabels=tactics.LABELS,
         longApproaches={

@@ -1,5 +1,6 @@
 #include "grenades.hpp"
 #include "agent_turn.hpp"
+#include "locomotion.hpp"
 #include <algorithm>
 #include <cmath>
 #include <numbers>
@@ -99,11 +100,40 @@ Json AgentTurn::select_contact() const {
 }
 void AgentTurn::service_weapon() {
     auto spare = a.at("holster");
-    if (a.at("ammo") == 0 && a.at("reserve") == 0 && !spare.empty() &&
+    bool prefer_spare = false;
+    if (a.contains("motion") && !spare.empty() && spare.at("ammo") > 0 && a.at("ready") <= now) {
+        const auto contact = select_contact();
+        const bool primary = !has(cfg.at("sidearms"), a.at("weapon"));
+        const bool spare_primary = !has(cfg.at("sidearms"), spare.at("weapon"));
+        const auto &long_gun = primary ? a : spare;
+        const double units = grid ? training_unit : arena.objectives().map().unit();
+        bool want_primary = true;
+        if (!contact.empty()) {
+            const double range = gap(contact) * units;
+            // The sidearm finishes a close rush during the AWP cycle, or
+            // covers a long lane beyond the Nova's pellet pattern.
+            want_primary = !(long_gun.at("weapon") == "AWP" && range < 350 &&
+                             a.at("playingRole") != "awper") &&
+                           !(long_gun.at("weapon") == "Nova" && range > 950);
+            if (a.at("ammo") == 0 && (a.at("reloadAt") == 0 ||
+                a.at("reloadAt").get<Tick>() - now > 10 * cfg.at("mobility").at(spare.at("weapon").get<std::string>()).at("deploySeconds").get<double>()))
+                prefer_spare = true;
+        }
+        // Keep the drawn sidearm while the contact passes behind cover.
+        if (!contact.empty() || a.at("knowledge").empty())
+            prefer_spare |= primary != spare_primary && spare_primary == want_primary;
+    }
+    if ((prefer_spare || (a.at("ammo") == 0 && a.at("reserve") == 0)) && !spare.empty() &&
         (spare.at("ammo") != 0 || spare.at("reserve") != 0)) {
         Json old = {{"weapon", a.at("weapon")}, {"ammo", a.at("ammo")}, {"reserve", a.at("reserve")}};
         a.update(spare);
         a["holster"] = std::move(old);
+        if (a.contains("motion")) {
+            auto &motion = a.at("motion");
+            motion["knife"] = false;
+            const auto &spec = cfg.at("mobility").at(a.at("weapon").get<std::string>());
+            a["ready"] = std::max(a.at("ready").get<Tick>(), now + static_cast<Tick>(std::ceil(10 * spec.at("deploySeconds").get<double>())));
+        }
         a["reloadAt"] = 0;
     }
     const auto &spec = cfg.at("weapons").at(a.at("weapon").get<std::string>());
@@ -177,15 +207,18 @@ Json AgentTurn::seek_cover(const Json &contact, bool requested) {
             auto path = nav.path(a.at("navArea"), pos, *zone, q, {});
             if (!path)
                 continue;
-            auto prev = pos;
-            double length = 0;
-            for (auto &[x, y, z, to] : *path) {
-                Point p{x, y, z};
-                length += distance(prev, p);
-                prev = p;
-            }
-            if (length > 20)
+            if (walk_length(pos, *path) > 20)
                 continue;
+            if (a.contains("motion")) {
+                auto &m = a.at("motion");
+                const auto previous = m.find("exposure");
+                const bool repeated = previous != m.end() && previous->at("enemy") == contact.at("id") &&
+                                      previous->at("area") == a.at("navArea") &&
+                                      distance(threat, previous->at("bearing").get<Point>()) < 15 &&
+                                      previous->at("shelter") == q && previous->at("left") == true;
+                m["exposure"] = {{"area", a.at("navArea")}, {"enemy", contact.at("id")}, {"bearing", threat},
+                                 {"shelter", q}, {"left", false}, {"repeated", repeated}};
+            }
             a["shelter"] = q;
             if (a.value("flashLevel", 0.) < .5 && side == "CT" && has(a.at("utility"), "Дым") &&
                 now >= a.at("throwAt").get<Tick>() && distance(pos, threat) > 24 &&
