@@ -41,16 +41,13 @@ export function useEpisode(frame: Frame) {
     if (!session.active) return;
     const frames = session.active.frames;
     const previous = frames[frames.length - 1].world;
-    if (world.tick < previous.tick) {
+    const duration = world.tick - frames[0].world.tick;
+    if (world.tick < previous.tick || duration > 1800) {
       finish();
       return;
     }
     if (world.tick > previous.tick) frames.push({ world });
-    if (
-      world.tick - frames[0].world.tick >= 1800 ||
-      world.match?.phase === "finished"
-    )
-      finish();
+    if (duration === 1800 || world.match?.phase === "finished") finish();
   }, [world, session]);
   return { recording: !!session.active, saved: session.saved, begin, finish };
 }
