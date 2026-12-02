@@ -1,3 +1,4 @@
+#include "attack_duties.hpp"
 #include "grenades.hpp"
 #include "radio.hpp"
 #include "agent_helpers.hpp"
@@ -273,7 +274,8 @@ Json AgentTurn::personal_decision() {
     };
     if (a.contains("sideRole")) {
         const auto &style = a.at("playingStyle");
-        const auto &assignment = a.at("sideRole");
+        const auto duty = side == "T" && !board && !planted ? attack_job(plan, a) : nullptr;
+        const auto &assignment = duty ? duty->at("role") : a.at("sideRole");
         situation.entry = assignment == "entry" || assignment == "aggressor";
         situation.support = assignment == "support" || assignment == "second" || assignment == "anchor" ||
                             (style == "information" && situation.remembered);

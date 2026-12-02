@@ -1,3 +1,4 @@
+#include "attack_duties.hpp"
 #include "grenades.hpp"
 #include "agent_helpers.hpp"
 #include "radio.hpp"
@@ -139,6 +140,9 @@ Json AgentTurn::group_assist(const Json &request) {
 }
 
 Json AgentTurn::stage_pair(const Point &goal, bool arrived) {
+    if (auto job = attack_job(plan, a); job && !active(plan, "board"))
+        return coordinated_peek(goal, Json::array({plan.at("site"), a.at("waypoint"), goal}),
+                                arrived && job->at("role") == "entry", job->at("partner"));
     if (group_tasks(w))
         return coordinated_peek(goal, Json::array({plan.at("site"), a.at("waypoint"), goal}), arrived &&
                                 (a.at("playingRole") == "entry" || a.at("playingRole") == "rifler"));

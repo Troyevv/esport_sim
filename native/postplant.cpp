@@ -93,6 +93,25 @@ Json AgentTurn::postplant(std::string &site, const Json &order, const Json *late
         site = device.at("site");
         auto bomb = actor_point(device);
         bool check = now - a.value("heardUse", Tick{-1000}) <= 34;
+        if (plan.contains("plantDuties") && plan.at("plantDuties").contains(id)) {
+            const auto &job = plan.at("plantDuties").at(id);
+            goal = job.at("hold").get<Point>();
+            watch = job.at("watch").get<Point>();
+            const bool respond = check && (job.at("device") == true || squad.size() == 1 ||
+                                           (!nav.hit(pos, bomb, 1, 64, 40) && distance(pos, bomb) < 25));
+            if (respond) {
+                watch = bomb;
+                if (nav.hit(pos, bomb, 1, 64, 40))
+                    goal = bomb;
+            }
+            a["plantCover"] = goal;
+            a["postWatch"] = watch;
+            a["watchDevice"] = job.at("device");
+            a["status"] = respond         ? "Проверяет C4 после звука"
+                          : watch == bomb ? "Прикрывает C4"
+                                          : "Контролирует подход к C4";
+            return nullptr;
+        }
         if (std::ranges::none_of(
                 squad, [&](auto p) { return p->at("id") == plan.value("deviceWatch", Json(nullptr)); })) {
             auto rank = [&](const Json *p) {
