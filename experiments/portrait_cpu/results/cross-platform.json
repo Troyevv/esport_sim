@@ -1,48 +1,48 @@
 {
   "hosts": [
-    "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+    "Linux-7.0.0-1018-aws-x86_64-with-glibc2.39",
     "Windows-2022Server-10.0.20348-SP0"
   ],
   "cases": {
     "TeXaSs": {
-      "legacy_camera_delta_m": 0.015053461507688312,
+      "legacy_camera_delta_m": 0,
       "camera_delta_m": 0,
       "same_topology_buffers": true,
-      "max_scene_vertex_delta_m": 2.3039648411327107e-8,
+      "max_scene_vertex_delta_m": 0,
       "same_native_buffer": false,
-      "mean_absolute_rgb_difference": 0.06882174744897959
+      "mean_absolute_rgb_difference": 0.0005792942176870748
     },
     "Red1many": {
-      "legacy_camera_delta_m": 0.015588241829307847,
+      "legacy_camera_delta_m": 0,
       "camera_delta_m": 0,
       "same_topology_buffers": true,
-      "max_scene_vertex_delta_m": 1.666000493116826e-8,
+      "max_scene_vertex_delta_m": 1.580506747700383e-8,
       "same_native_buffer": false,
-      "mean_absolute_rgb_difference": 0.09270301870748299
+      "mean_absolute_rgb_difference": 0.00047167304421768706
     },
     "Studio F": {
-      "legacy_camera_delta_m": 0.04505435838327433,
+      "legacy_camera_delta_m": 0,
       "camera_delta_m": 0,
       "same_topology_buffers": true,
-      "max_scene_vertex_delta_m": 1.666000493116826e-8,
+      "max_scene_vertex_delta_m": 2.107342389479072e-8,
       "same_native_buffer": false,
-      "mean_absolute_rgb_difference": 0.05350765306122449
+      "mean_absolute_rgb_difference": 0.0007281037414965986
     },
     "Fierce": {
-      "legacy_camera_delta_m": 0.2563671266175753,
+      "legacy_camera_delta_m": 0,
       "camera_delta_m": 0,
       "same_topology_buffers": true,
-      "max_scene_vertex_delta_m": 3.080763733009917e-8,
+      "max_scene_vertex_delta_m": 0,
       "same_native_buffer": false,
-      "mean_absolute_rgb_difference": 0.0686702806122449
+      "mean_absolute_rgb_difference": 0.00030957695578231293
     },
     "New intake": {
-      "legacy_camera_delta_m": 0.10447185438304496,
+      "legacy_camera_delta_m": 0,
       "camera_delta_m": 0,
       "same_topology_buffers": true,
-      "max_scene_vertex_delta_m": 2.9802322387695312e-8,
+      "max_scene_vertex_delta_m": 3.332000986233652e-8,
       "same_native_buffer": false,
-      "mean_absolute_rgb_difference": 0.07209157100340136
+      "mean_absolute_rgb_difference": 0.00031887755102040814
     }
   }
 }
