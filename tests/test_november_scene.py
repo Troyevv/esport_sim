@@ -90,7 +90,11 @@ def test_every_release_club_has_a_local_distinct_badge(release):
             raw = base64.b64decode(payload, validate=True)
             checksum = hashlib.sha256(raw).hexdigest()
             info = club_art.catalog()[row["name"]]
-            assert checksum == info["sha256"]
+            assert checksum == info.get("previousSha256", info["sha256"])
+            if info.get("previousSha256"):
+                projected = club_art.archive_badge(pack["id"], row)
+                assert projected["image"].endswith(info["sha256"]+".png")
+                assert Image.open(club_art.ROOT / (info["sha256"]+".png")).width > 192
             assert (club_art.ROOT / (checksum + ".png")).read_bytes() == raw
             image = Image.open(BytesIO(raw)).convert("RGBA")
             assert image.size == (192, 192) and image.getchannel("A").getextrema() == (
@@ -112,7 +116,7 @@ def test_every_release_club_has_a_local_distinct_badge(release):
         for name, sha in marks.items()
         if club_art.catalog()[name]["kind"] == "original"
     )
-    assert set(marks.values()) == {p.stem for p in club_art.ROOT.glob("*.png")}
+    assert set(marks.values()) | {r["sha256"] for r in club_art.catalog().values()} == {p.stem for p in club_art.ROOT.glob("*.png")}
     assert all(
         r["decision"] and r.get("checked") is not None
         for r in club_art.catalog().values()

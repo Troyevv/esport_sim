@@ -69,10 +69,15 @@ class PortraitLibrary:
             CREATE TABLE IF NOT EXISTS rejected(identity TEXT, asset_key TEXT, version TEXT, reason TEXT, PRIMARY KEY(identity,asset_key,version));
             """)
 
+        from .flame_library import FlameLibrary
+        self.flame = FlameLibrary(self)
+
     def connection(self):
         return sqlite3.connect(self.path, timeout=12, isolation_level=None)
 
     def resume(self):
+        self.flame.enabled = True
+        self.flame.resume()
         with self.lock:
             with closing(self.connection()) as db:
                 if not db.execute("SELECT 1 FROM job WHERE state='running'").fetchone():
@@ -84,6 +89,7 @@ class PortraitLibrary:
             self.thread.start()
 
     def close(self):
+        self.flame.close()
         self.stop.set()
         thread = self.thread
         if thread:

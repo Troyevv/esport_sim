@@ -733,3 +733,7 @@ button.host-action {
   .calendar-agenda .day-agenda-item {padding-inline:4px}
   .calendar-agenda .day-agenda-item .btn {min-height:44px}
 }
+
+.flame-pending {display:inline-grid;place-items:center;aspect-ratio:4/5;background:#23343a;color:#c5d3d5;text-align:center;min-height:1.75rem}
+.flame-pending small {display:block;font:10px system-ui}
+.flame-pending [role=button] {cursor:pointer;max-width:100%;white-space:normal;text-decoration:underline}

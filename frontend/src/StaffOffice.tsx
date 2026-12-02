@@ -1,3 +1,4 @@
+import { isSynthetic } from "./FlamePortrait";
 import { useCareerViewTab } from "./CareerViewTab";
 import { useState } from "react";
 import { MetricStrip, Heading } from "./GameUI";
@@ -214,7 +215,7 @@ export function StaffOffice({
               {p.publishedRole && (
                 <small>Должность в источнике · {p.publishedRole}</small>
               )}
-              {scene.staff[p.id]?.visual.head?.includes("/generated/") && (
+              {isSynthetic(scene.staff[p.id]?.visual.head) && (
                 <small>Синтетический портрет</small>
               )}
               <span>

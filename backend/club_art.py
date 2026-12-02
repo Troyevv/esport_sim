@@ -8,7 +8,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).with_name("data") / "club-art"
-ARCHIVES = {"scene-20261125", "austin-registration", "scene-20261124", "scene-202611"}
+ARCHIVES = {"scene-20261125-clubs", "scene-20261125-staff", "scene-20261125", "austin-registration", "scene-20261124", "scene-202611"}
 # The immutable first November artwork edition embedded these three game marks.
 PREVIOUS_BIG = {
     "BIG": "130a1cca935a1bcbedbee08b2e12b95192225659f652bd144cd385c91bfed739",
@@ -70,6 +70,10 @@ def embedded(name):
     if item is None:
         raise ValueError("Отсутствует эмблема: " + name)
     filename = item["image"].rsplit("/", 1)[1]
+    # The November edition is immutable. New master images are resolved at presentation time.
+    previous = catalog()[ALIASES.get(name,name)].get("previousSha256")
+    if previous:
+        filename=previous+".png"
     payload = base64.b64encode((ROOT / filename).read_bytes()).decode("ascii")
     return {**item, "image": "data:image/png;base64," + payload}
 
@@ -79,6 +83,13 @@ def archive_badge(pack_id, record):
         return None
     custom = record.get("logo")
     if custom is not None:
+        item = catalog().get(ALIASES.get(record["name"],record["name"]), {})
+        if item.get("previousSha256") and isinstance(custom,dict):
+            image = custom.get("image","")
+            if image.startswith("data:image/png;base64,") and hashlib.sha256(
+                base64.b64decode(image.split(",",1)[1])
+            ).hexdigest() == item["previousSha256"]:
+                return stock(record["name"])
         if (
             pack_id == "scene-20261125"
             and record["name"] in PREVIOUS_BIG

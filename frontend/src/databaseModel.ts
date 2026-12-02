@@ -1,3 +1,4 @@
+import type { Fit } from "./FlamePortrait";
 import type { KitDesign, ClubKit } from "./GamePortrait";
 import { resolvePortrait, type PhotoAsset, type PhotoRef } from "./portraits";
 export const skillLabels: Record<string, string> = {
@@ -176,6 +177,7 @@ export const mapNames: Record<string, string> = {
   vertigo: "Vertigo",
 };
 export interface Entity {
+  portraitFit?: Fit;
   appearance?: PhotoAsset | null;
   kit?: KitDesign | null;
   logo?: PhotoRef;
@@ -325,6 +327,9 @@ export function evidence(
   );
 }
 
+const palettes = new WeakMap<Pack,Record<string,KitDesign>>();
+export function attachPalettes(p:Pack, values:Record<string,KitDesign>) { palettes.set(p,values); }
+export function paletteFor(p:Pack) { return palettes.get(p) || {}; }
 const archiveClubs = new WeakMap<Pack, Record<string, PhotoAsset>>();
 export function attachArchiveClubs(
   pack: Pack,
@@ -381,6 +386,7 @@ export function teamKit(p: Pack, id?: string | null): ClubKit | null {
     id,
     name: t.name,
     design: t.kit,
+    palette:paletteFor(p)[id],
     badge: badge?.image,
     badgeLicense: badge?.license,
   };
@@ -393,8 +399,9 @@ export function entityVisual(p: Pack, g: Group, id: string) {
     club,
     player: g === "players" || g === "staff",
     staff: g === "staff",
+    fit:r.portraitFit,
     lineupPhoto: g === "players" ? portraitCacheFor(p)[id]?.lineupPhoto : undefined,
-    head: g === "players" ? playerAppearance(p, id)?.image : g === "staff" ? portraitCacheFor(p)[id]?.image : null,
+    head: g === "players" ? playerAppearance(p, id)?.image : g === "staff" ? r.appearance?.image || portraitCacheFor(p)[id]?.image : null,
     kit: g === "players" ? teamKit(p, latestTeam(p, id)) : g === "staff" ? teamKit(p,r.team) : null,
     photo: club
       ? clubBadge(
