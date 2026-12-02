@@ -49,9 +49,13 @@ function Launch-Archive([string]$Exe) {
     }
     $instance = Read-Instance
     Write-Output "Ready on loopback port $($instance.port), pid=$($instance.pid)" | Out-Host
-    Wait-Check 'fresh browser URL handoff from packaged EXE' { @(Urls).Count -eq ($previous + 1) }
     $origin = "http://127.0.0.1:$($instance.port)"
-    if ((@(Urls)[-1]).TrimEnd('/') -ne $origin) { throw 'Opened URL differs from running server.' }
+    # The full-API Windows container has the URL broker but no interactive desktop.
+    # Its isolated test exercises the renderer through HTTP. The desktop job drives Edge.
+    if (!$FullWindows) {
+        Wait-Check 'fresh browser URL handoff from packaged EXE' { @(Urls).Count -eq ($previous + 1) }
+        if ((@(Urls)[-1]).TrimEnd('/') -ne $origin) { throw 'Opened URL differs from running server.' }
+    }
     $index = Invoke-WebRequest -UseBasicParsing -Uri "$origin/" -TimeoutSec 8
     $script = [regex]::Match($index.Content, 'src="(/assets/[^"]+\.js)"')
     if (-not $script.Success) { throw 'Frontend entry module unavailable.' }
