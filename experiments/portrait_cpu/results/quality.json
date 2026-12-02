@@ -1,0 +1,94 @@
+{
+  "TeXaSs": {
+    "native_t2_s8": {
+      "foreground_ssim": 0.9134218096733093,
+      "face_window_ssim": 0.869231641292572,
+      "foreground_rgb_mae": 6.0304481285710505,
+      "silhouette_iou": 0.9982579275096282
+    },
+    "native_t4_s24": {
+      "foreground_ssim": 0.9334613680839539,
+      "face_window_ssim": 0.8964371681213379,
+      "foreground_rgb_mae": 5.796253698589308,
+      "silhouette_iou": 0.9989914925190356
+    },
+    "max_geometry_um": 0.01666000485420227,
+    "max_posed_um": 0.01666000485420227,
+    "median_geometry_um": 0.00046566128730773926,
+    "threads_1_2_4": {
+      "1": "84294911c058ffb3395f6a04a1f78c9019c07d95f88a5d164e9f21925f55eb6f",
+      "2": "84294911c058ffb3395f6a04a1f78c9019c07d95f88a5d164e9f21925f55eb6f",
+      "4": "84294911c058ffb3395f6a04a1f78c9019c07d95f88a5d164e9f21925f55eb6f"
+    },
+    "stable_upper_230": true
+  },
+  "Red1many": {
+    "native_t2_s8": {
+      "foreground_ssim": 0.8671070337295532,
+      "face_window_ssim": 0.8789485096931458,
+      "foreground_rgb_mae": 7.137510108882925,
+      "silhouette_iou": 0.9970318434122115
+    },
+    "native_t4_s24": {
+      "foreground_ssim": 0.8890469074249268,
+      "face_window_ssim": 0.9013212323188782,
+      "foreground_rgb_mae": 6.944021623437369,
+      "silhouette_iou": 0.9984731484731485
+    },
+    "max_geometry_um": 0.021073423326015472,
+    "max_posed_um": 0.021073423326015472,
+    "median_geometry_um": 0.0,
+    "threads_1_2_4": {
+      "1": "71901f65e259137339b3ed14de1ae6968b0a36cd851b8f5343e8f6a79cd1f9a6",
+      "2": "71901f65e259137339b3ed14de1ae6968b0a36cd851b8f5343e8f6a79cd1f9a6",
+      "4": "71901f65e259137339b3ed14de1ae6968b0a36cd851b8f5343e8f6a79cd1f9a6"
+    },
+    "stable_upper_230": true
+  },
+  "Studio F": {
+    "native_t2_s8": {
+      "foreground_ssim": 0.8813543915748596,
+      "face_window_ssim": 0.8939943909645081,
+      "foreground_rgb_mae": 7.840423674924878,
+      "silhouette_iou": 0.998300960299728
+    },
+    "native_t4_s24": {
+      "foreground_ssim": 0.917900800704956,
+      "face_window_ssim": 0.9258070588111877,
+      "foreground_rgb_mae": 7.24074281843832,
+      "silhouette_iou": 0.9988793006836266
+    },
+    "max_geometry_um": 0.01666000485420227,
+    "max_posed_um": 0.01666000485420227,
+    "median_geometry_um": 0.0,
+    "threads_1_2_4": {
+      "1": "f6fa4c84892b246b99b3996d60451a125cb6dc164d3cd78827ae461d26289664",
+      "2": "f6fa4c84892b246b99b3996d60451a125cb6dc164d3cd78827ae461d26289664",
+      "4": "f6fa4c84892b246b99b3996d60451a125cb6dc164d3cd78827ae461d26289664"
+    },
+    "stable_upper_230": true
+  },
+  "Fierce": {
+    "native_t2_s8": {
+      "foreground_ssim": 0.9370889067649841,
+      "face_window_ssim": 0.8861344456672668,
+      "foreground_rgb_mae": 5.444766515186336,
+      "silhouette_iou": 0.9987117313885907
+    },
+    "native_t4_s24": {
+      "foreground_ssim": 0.9534194469451904,
+      "face_window_ssim": 0.914344310760498,
+      "foreground_rgb_mae": 5.347608633875731,
+      "silhouette_iou": 0.9992148206309583
+    },
+    "max_geometry_um": 0.021073423326015472,
+    "max_posed_um": 0.021073423326015472,
+    "median_geometry_um": 0.0,
+    "threads_1_2_4": {
+      "1": "e167eefc19e11f68254e29265c7f5f4eb59134dc15a29d63066117f49bfe990e",
+      "2": "e167eefc19e11f68254e29265c7f5f4eb59134dc15a29d63066117f49bfe990e",
+      "4": "e167eefc19e11f68254e29265c7f5f4eb59134dc15a29d63066117f49bfe990e"
+    },
+    "stable_upper_230": true
+  }
+}
