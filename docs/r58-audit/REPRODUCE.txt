@@ -1,0 +1,41 @@
+Аудит esport_sim / R5.8, 02.12.2026 UTC
+main 8e6819261e8bb3c6ae88cfa26d6e0873f78fdfe3; исходные ветки игры не изменялись.
+Открытые PR анализировались по диффам. Измерения относятся к main.
+#82 56c67c409e64c2ae72b17a8d07d00d3e47b2be6a
+#83 4c3568cf2e705ceef034f88a93a8770aa1ffc4d1
+
+Повтор на Linux в ОТДЕЛЬНОЙ копии указанной ревизии, Python 3.12.
+Установить зависимости проекта в venv по README, включая requirements-native.txt и pytest. В фактическом прогоне использованы системные пакеты Cloud с отдельным venv для native/pytest/embreex/segno/resvg. Не все транзитивные пакеты стенда совпадают с lock-файлом проекта. Фактические версии и команды сборки ниже и в environment.txt.
+При сборке CMake был выбран Release с CMAKE_CXX_FLAGS_RELEASE="-O2 -DNDEBUG", CMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF, pybind11_DIR из venv, --parallel 4. Модуль установлен в backend изолированной копии. Активировать девять карт до сбора тестов:
+python -m backend.map_install
+
+Из корня:
+python -m pytest -q tests/test_match_coaching.py tests/test_team_attack.py tests/test_team_defense.py tests/test_tactics.py tests/test_round_simulation.py tests/test_series.py tests/test_individual_decision.py tests/test_training.py tests/test_checkpoints.py
+python -m pytest -q tests/test_installed_maps.py -k 'recent_checkpoints or real_map_exhibition'
+python -m pytest -q tests/test_peer_radio.py tests/test_group_tasks.py tests/test_small_groups.py tests/test_cs2_economy.py tests/test_cs2_spatial.py tests/test_attack_options.py tests/test_native_navigation.py tests/test_performance.py
+python -m pytest -q tests/test_match.py tests/test_server.py::test_match_clock_accounts_for_overruns_and_resets_on_playback_commands
+Для проверок API и Playwright нужен работающий loopback. Из frontend с venv в PATH:
+npm ci
+npm run build
+ESPORT_CS2_QA=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npx playwright test r1.spec.ts series.spec.ts -g 'полный BO1|Вето BO5'
+
+В чистом рабочем каталоге Linux подготовить сценарии из документации этой ветки:
+mkdir -p /tmp/r58-measure
+cp docs/r58-audit/scenarios/*.py /tmp/r58-measure/
+Если исходники игры взяты отдельно на ревизии 8e68192, копировать сценарии из каталога документации PR #95, затем выполнять команды из корня копии игры. Для независимых параллельных прогонов использовать разные окружения Linux: сценарии пишут в /tmp/r58-measure. В архиве r58-evidence.zip каталог scripts содержит те же сценарии, environment.txt — параметры исходного стенда.
+
+PYTHONPATH=. python /tmp/r58-measure/mirrors.py
+PYTHONPATH=. python /tmp/r58-measure/sectors.py
+Второму сценарию нужны JSON первого. Входы 36 матчей взяты из docs/r56-review/matches.csv. Режим офлайн-диагностики ядра с шагом в пять тиков. Методы и ограничения выборки описаны в отчёте. mirror-файлы содержат две заявки, seed, leg, инициаторов, интервалы (номера раундов), действия, бюджет и агрегаты. Результаты sectors ссылаются на те же входы. Измерение cpu включает диагностику и не является пользовательской скоростью игры.
+PYTHONPATH=. python /tmp/r58-measure/fast.py > /tmp/r58-measure/fast.json
+PYTHONPATH=. python /tmp/r58-measure/clutch.py
+PYTHONPATH=. python /tmp/r58-measure/navbaseline.py > /tmp/r58-measure/navbaseline.json
+PYTHONPATH=. python /tmp/r58-measure/rooms.py > /tmp/r58-measure/rooms.json
+PYTHONPATH=. python /tmp/r58-measure/paired.py
+PYTHONPATH=. python /tmp/r58-measure/roles.py > /tmp/r58-measure/roles.json
+PYTHONPATH=. python /tmp/r58-measure/speed.py > /tmp/r58-measure/speed.json
+PYTHONPATH=. python /tmp/r58-measure/coach_decision.py > /tmp/r58-measure/coach_decision.json
+PYTHONPATH=. python /tmp/r58-measure/perf.py > /tmp/r58-measure/perf.json
+
+В clutch.py отправитель действительно видит CT, ядро порождает радиопакет и регистрирует гибель на B. Предыдущие потери 3T и 4CT и начальные позиции заданы сценарием. Контроли возраст/таймер/C4 меняют по одному условию; seed 2 меняет полный мир и исходный план. В navbaseline.py измерен минимум длин путей к центрам NAV в объёме A без огня и без динамической угрозы. Законная установка возможна также вне центров NAV. Выборочная длина через фактические позы ниже полной длины, если игрок поворачивал между срезами.
+В rooms.py завершение раунда для проверки срока приказа принудительное; карты для проверки интервала сыграны полностью. В coach_decision.py изменены только ветки контрольного снимка, изменения в игру не вносились. Пропуск решения моделируется временным нулевым бюджетом обеих сторон на одном тике и его восстановлением сразу после него. В paired.py расстояние партнёра взято с ближайшего диагностического кадра к фактическому первому зрительному контакту. В roles.py одинаковые skills и mastery у пятёрки, прочие свойства каждого игрока сохранены между ветками.

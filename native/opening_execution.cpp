@@ -53,8 +53,9 @@ Json AgentTurn::opening_decision() {
     auto support = lookup(job.value("partner", Json(nullptr)));
     if (support && relief(plan, *support))
         support = nullptr;
-    if (plan.contains("defenseCall") && (slot == 2 || slot == 3) &&
-        &assignment(plan, a, squad) == &plan.at("orders").at("slots").at(slot - 2))
+    const int anchor = anchor_slot(a);
+    if (plan.contains("defenseCall") && anchor >= 0 &&
+        &assignment(plan, a, squad) == &plan.at("orders").at("slots").at(anchor))
         return nullptr;
     if (relief(plan, a) || plan.at("reinforce") == job.at("site")) {
         job["reason"] = "Приказ на усиление";
@@ -213,8 +214,14 @@ Json AgentTurn::opening_decision() {
                 in_flight |= now < land;
             }
         const bool armed = a.at("blind") <= now && a.at("ready") <= now && !active(a, "reloadAt") && a.at("ammo") > 0;
-        if (!armed || (!gate_ready() && !flash) || in_flight)
+        if (!armed || (!gate_ready() && !flash) || in_flight) {
+            // A delayed readiness packet cannot undo a completed departure.
+            // Hold the space already taken; damage, a lost partner or an
+            // explicit reinforcement order can still justify falling back.
+            if (a.contains("motion") && job.contains("departed") && distance(pos, peek) < distance(gate, peek))
+                return towards(pos, "Ждёт страховку", watch);
             return towards(gate, "Ждёт страховку");
+        }
     } else if (other) {
         auto pending = other->value("throw", Json::object());
         auto land = pending.value("land", Tick{-100});

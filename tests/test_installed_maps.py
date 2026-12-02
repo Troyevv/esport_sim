@@ -422,6 +422,8 @@ def test_authoritative_native_owner_survives_batches_and_reopens_saved_game(tmp_
     # The Python reference models the historical R5.4 checkpoint, including radio order.
     # Restore that version into the store to exercise its active and manual save paths.
     state["world"].pop("agentPolicy")
+    for actor in state["world"]["agents"]:
+        actor.pop("motion")  # R5.4 predates the persisted policy-13 locomotion state.
     with store.transaction():
         store.write(state)
     reference = deepcopy(state["world"])

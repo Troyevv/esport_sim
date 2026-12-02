@@ -172,6 +172,14 @@ bool GridMap::walk(Json &a, const Json &goal, double speed, const Json &fire, bo
         a["status"] = "Обходит огонь";
     }
     a["heading"] = std::atan2(next[1] - pos[1], next[0] - pos[0]);
+    if (a.contains("motion")) {
+        const auto length = gap2(pos, next);
+        const auto part = length > 0 ? std::min(1., speed / length) : 1.;
+        a["x"] = part == 1 ? next[0] : pos[0] + (next[0] - pos[0]) * part;
+        a["y"] = part == 1 ? next[1] : pos[1] + (next[1] - pos[1]) * part;
+        if (part == 1) path.erase(path.begin());
+        return length > 0;
+    }
     for (int i = 0; i < 2; i++) {
         auto &v = a.at(i ? "y" : "x");
         double d = next[i] - pos[i];

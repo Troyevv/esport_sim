@@ -104,8 +104,10 @@ Json AgentTurn::execute_group_task(const Json &offer) {
         a.at("groupDuty")["state"] = state;
         reply(*this, ticket, state, aim, until, mobile);
     };
-    auto release = recent_call(ticket.at(0), "launch", 50);
-    if (staged && release && release->at("order") == ticket && release->at("state") == "go") {
+    const auto *release = staged ? recent_call(ticket.at(0), "launch", 50) : nullptr;
+    // Utility and movement can rewrite radio memory. Resolve the packet before those actions.
+    const bool received_go = release && release->at("order") == ticket && release->at("state") == "go";
+    if (received_go) {
         const Json launch = *release;
         const bool waiting_for_weapon = coordinated_utility(w) && initial.contains("land") &&
                                         now < launch.at("at") && a.at("blind") <= now &&
@@ -146,7 +148,7 @@ Json AgentTurn::execute_group_task(const Json &offer) {
     const bool approach = mobile && sender_alive && (staged || offer.at("state") == "help");
     if (approach && distance(pos, origin) > (staged ? 12 : 14) && !cover_from_place(a, origin, point)) {
         bool moved =
-            grid ? grid->walk(a, Json::array({origin[0], origin[1]}), 2 * move_speed(player), grid_fire, true)
+            grid ? grid_move(Json::array({origin[0], origin[1]}), 2, true)
                  : move(origin, 2);
         if (!moved) {
             close_duty(*this, "decline");
@@ -157,8 +159,7 @@ Json AgentTurn::execute_group_task(const Json &offer) {
         return Json::array({"move", nullptr});
     }
     auto &duty = a.at("groupDuty");
-    const bool launched =
-        coordinated_utility(w) && release && release->at("order") == ticket && release->at("state") == "go";
+    const bool launched = coordinated_utility(w) && received_go;
     if (staged && !launched && sender_alive && mobile && !duty.contains("flashTried")) {
         duty["flashTried"] = true;
         auto cast = support_flash(*this, offer, pos);

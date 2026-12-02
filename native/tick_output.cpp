@@ -13,7 +13,9 @@ Json preview_frame(const Json &roster) {
     }
     return frame;
 }
-Json motion_sample(const Json &roster) {
+Json motion_sample(const Json &world) {
+    const auto &roster = world.at("agents");
+    const bool live = world.at("phase") == "live" || world.at("phase") == "planted";
     std::map<std::string, std::set<std::string>> visible{{"T", {}}, {"CT", {}}};
     for (auto &a : roster) {
         if (a.at("hp") == 0) continue;
@@ -30,7 +32,16 @@ Json motion_sample(const Json &roster) {
         auto pose = Json::array({a.at("x"), a.at("y"), a.at("heading")});
         if (a.contains("z"))
             pose.push_back(a.at("z"));
-        frame[id] = Json::array({std::move(pose), std::move(teams)});
+        auto sample = Json::array({std::move(pose), std::move(teams)});
+        if (a.contains("motion")) {
+            const auto &m = a.at("motion");
+            const bool active = live && a.at("hp") != 0;
+            sample.push_back({{"mode", active ? m.at("mode") : Json("idle")},
+                              {"speed", active ? round_decimal(m.at("speed"), 3) : 0.},
+                              {"equipped", m.at("knife") == true ? Json("Knife") : a.at("weapon")},
+                              {"scoped", active && m.value("scoped", false)}});
+        }
+        frame[id] = std::move(sample);
     }
     return frame;
 }
@@ -160,7 +171,7 @@ void TickSamples::before(const Json &world) {
     if (mode == TickOutput::Profile)
         start = std::chrono::steady_clock::now();
     else if (mode == TickOutput::Motion)
-        samples.push_back(motion_sample(world.at("agents")));
+        samples.push_back(motion_sample(world));
     else if (mode == TickOutput::Preview)
         samples.push_back(preview_frame(world.at("agents")));
 }

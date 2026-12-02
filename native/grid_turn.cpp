@@ -47,7 +47,7 @@ Json AgentTurn::grid_intent() {
     auto intent = [](std::string kind, Json arg = nullptr) { return Json::array({kind, std::move(arg)}); };
     auto coordinates = [](const Json &a) { return Json::array({a.at("x"), a.at("y")}); };
     auto walk = [&](const Json &goal, double pace) {
-        return grid->walk(a, goal, pace * move_speed(player), grid_fire, false);
+        return grid_move(goal, pace, false);
     };
     bool planted = w.at("phase") == "planted";
     std::string site = plan.at("site");
@@ -60,7 +60,8 @@ Json AgentTurn::grid_intent() {
         rescuer = *std::min_element(squad.begin(), squad.end(),
                                     [&](auto x, auto y) { return rank(x) < rank(y); }) == &a;
     }
-    bool reinforce = side == "CT" && (planted || (!plan.at("reinforce").empty() && (slot == 1 || slot == 4)));
+    const int seat = formation_seat(a);
+    bool reinforce = side == "CT" && (planted || (!plan.at("reinforce").empty() && (seat == 1 || seat == 4)));
     if (!rescuer && !reinforce && squad.size() < 5 && a.at("playingRole") == "support" && !planted &&
         (device.empty() || device.at("carrier") != a.at("id"))) {
         auto partner = squad.front();
@@ -85,7 +86,7 @@ Json AgentTurn::grid_intent() {
                 site = a.at("heardSite");
             else if (!plan.at("reinforce").empty())
                 site = plan.at("reinforce");
-            else if (slot % 2 == 0)
+            else if (seat % 2 == 0)
                 site = site == "A" ? "B" : "A";
             bool teammate = !action.empty() && action.at("player") != a.at("id");
             if (!device.empty() && gap(device) <= 8 && !teammate)
@@ -127,10 +128,10 @@ Json AgentTurn::grid_intent() {
                 return intent("plant", *zone);
         }
     } else {
-        site = slot == 0 || slot == 2 ? "A" : "B";
-        if (slot == 4 || (slot == 1 && !plan.at("reinforce").empty()))
+        site = seat == 0 || seat == 2 ? "A" : "B";
+        if (seat == 4 || (seat == 1 && !plan.at("reinforce").empty()))
             site = (plan.at("reinforce").empty() ? plan.at("site") : plan.at("reinforce")).get<std::string>();
-        goal = positions.at(site)[slot];
+        goal = positions.at(site)[seat];
         a["status"] = "Занимает " + site;
     }
     const Json *memory = nullptr;

@@ -40,29 +40,29 @@ void assign(const OpeningMap &arena, Json &plan, const Squad &squad, const Json 
     int lane;
     std::vector<Point> occupied;
     for (auto p : squad)
-        if (slot(p) != 4 && !off(p))
+        if (formation_seat(*p) != 4 && !off(p))
             occupied.push_back(slots.at(slot(p)).at("hold").get<Point>());
     if (second) {
         const auto &first = plan.at("backup");
-        auto away = std::count_if(squad.begin(), squad.end(), [&](auto p) { return slot(p) != 4 && off(p); });
+        auto away = std::count_if(squad.begin(), squad.end(), [&](auto p) { return formation_seat(*p) != 4 && off(p); });
         if (away < 2) {
             erase();
             return;
         }
         for (auto p : squad)
             if (!unavailable(p) && first.at("id") != id(p) &&
-                (slot(p) == 4 || (off(p) && (slot(p) >= 2 || plan.contains("retainedAnchor")))))
+                (formation_seat(*p) == 4 || (off(p) && (formation_seat(*p) >= 2 || plan.contains("retainedAnchor")))))
                 candidates.push_back(p);
         occupied.push_back(first.at("hold").get<Point>());
         lane = 1 - first.value("lane", plan.at("lane").get<int>());
     } else {
         for (auto p : squad)
-            if ((off(p) || slot(p) == 4) && !unavailable(p) &&
-                (pressure >= 1.65 || slot(p) == 4 ||
+            if ((off(p) || formation_seat(*p) == 4) && !unavailable(p) &&
+                (pressure >= 1.65 || formation_seat(*p) == 4 ||
                  (limit > 0 && plan.at("defenseCall").at("kind") == "reclaim")))
                 candidates.push_back(p);
-        if (std::ranges::any_of(candidates, [](auto p) { return slot(p) >= 2; }))
-            std::erase_if(candidates, [](auto p) { return slot(p) < 2; });
+        if (std::ranges::any_of(candidates, [](auto p) { return formation_seat(*p) >= 2; }))
+            std::erase_if(candidates, [](auto p) { return formation_seat(*p) < 2; });
         else if (limit < 0 && candidates.size() == 1 &&
                  std::ranges::any_of(squad, [&](auto p) { return !off(p); })) {
             erase();
@@ -121,7 +121,7 @@ void assign_reserves(const OpeningMap &arena, Json &plan, const Squad &squad, Js
         if (counts.at(away) >= .65 && counts.at(away) > counts.at(site))
             return false;
         return std::ranges::any_of(squad, [&](auto p) {
-            return p != *actor && (other.empty() || p->at("id") != other.at("id")) && slot(p) != 4 &&
+            return p != *actor && (other.empty() || p->at("id") != other.at("id")) && formation_seat(*p) != 4 &&
                    plan.at("orders").at("slots").at(slot(p)).at("site") == away;
         });
     };
@@ -174,13 +174,13 @@ void commit_reserves(const OpeningMap &arena, Json &plan, const Squad &squad, co
     std::vector<Point> occupied;
     for (auto p : squad) {
         auto &job = assignment(plan, *p, squad);
-        if (job.at("site") == site && (slot(p) != 4 || relief(plan, *p)))
+        if (job.at("site") == site && (formation_seat(*p) != 4 || relief(plan, *p)))
             occupied.push_back(job.at("hold").get<Point>());
     }
     Json duties = Json::object();
     for (auto p : squad) {
         if (plan.at("unavailable").value(id(p), std::string{}) == site || relief(plan, *p) ||
-            (slot(p) != 4 && slots.at(slot(p)).at("site") == site))
+            (formation_seat(*p) != 4 && slots.at(slot(p)).at("site") == site))
             continue;
         auto duty = prior.value(id(p), Json(nullptr));
         if (duty.empty() || duty.at("site") != site || std::ranges::any_of(occupied, [&](auto &q) {

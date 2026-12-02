@@ -13,7 +13,7 @@ from threading import RLock
 from pydantic_core import from_json, to_json
 
 from . import cs2_maps, database, checkpoints, engine, match, tactic_library
-from . import career, career_store, series, staff, training
+from . import career, career_store, roster_roles, series, staff, training
 from .match_rules import LEGACY_VERSION, PREVIOUS_VERSION, SCOREBOT_VERSION
 from . import match_inventory, match_score
 
@@ -152,6 +152,8 @@ class Store:
         if state.get("career") and state["career"].get("version") != career.VERSION:
             raise ValueError("Несовместимая версия карьеры")
         c = state.get("career")
+        if c:
+            roster_roles.validate_versions(c)
         migrate_office = c is not None and "office" not in c
         if migrate_office:
             c["office"] = staff.office()
@@ -435,6 +437,10 @@ class Store:
                     ):
                         tracks[ident] = [sample[ident][0] for sample in samples]
                 world["motion"] = {"startTick": start, "tracks": tracks}
+                states = {ident: [sample[ident][2] for sample in samples] for ident in tracks
+                          if all(len(sample[ident]) > 2 for sample in samples)}
+                if states:
+                    world["motion"]["statesV1"] = states
         return state
 
     def result(self, command_id):

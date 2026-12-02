@@ -3,7 +3,7 @@ from copy import deepcopy
 import json
 
 from . import cs2_maps, checkpoints, engine, match_inventory, match_score, tactics, world
-from . import match_view, coaching
+from . import match_view, coaching, roster_roles
 from .match_rules import AGENT_POLICY, UTILITY_STATS, CALLS, MAP, RULES, VERSION, PREVIOUS_VERSION, equipment_value
 
 
@@ -29,14 +29,28 @@ def bind_rosters(w, data, roster_ids, coach_id=None):
     )
     by_slot = {(a["club"], a["slot"]): a for a in w["agents"]}
     for club, roster in enumerate(roster_ids):
-        for slot, member in enumerate(world.validate_five(data, roster)):
+        lineup = world.validate_five(data, roster)
+        team_id = data["rosters"][roster]["team"]
+        carriers = data["teams"][team_id].get("bombCarriers", {})
+        present = {member["player"] for member in lineup}
+        carrier = next((carriers[key] for key in (w.get("mapId", "depo"), "default")
+                        if carriers.get(key) in present), None)
+        assignments = {side: roster_roles.match_assignments(data, roster, w.get("mapId", "depo"), side)
+                       for side in roster_roles.ROLES} if w.get("agentPolicy", 0) >= 12 and "rosterPlan" in data["teams"][team_id] else {}
+        for slot, member in enumerate(lineup):
             a = by_slot[club, slot]
             ident = member["player"]
+            if ident == carrier:
+                a["preferredCarrier"] = True
+            if assignments:
+                a["sideAssignments"] = {s: rows[ident] for s, rows in assignments.items()}
             label = "Капитан" if member["captain"] else world.ROLE_NAMES[member["role"]]
+            if assignments:
+                a["registeredRole"] = label
             a.update(
                 role=label,
                 playerId=ident,
-                teamId=data["rosters"][roster]["team"],
+                teamId=team_id,
                 playingRole=member["role"],
                 appointed=member["captain"],
                 name=data["players"][ident]["name"],
@@ -143,6 +157,9 @@ def validate_bindings(w):
     match_inventory.validate(w)
     by_slot = {(a["teamId"], a["slot"]): a for a in w["agents"]}
     for club, roster in enumerate(w["rosterIds"]):
+        tid = data["rosters"][roster]["team"]
+        jobs = {side: roster_roles.match_assignments(data, roster, w.get("mapId", "depo"), side)
+                for side in roster_roles.ROLES} if w.get("agentPolicy", 0) >= 12 and "rosterPlan" in data["teams"][tid] else {}
         for slot, m in enumerate(world.validate_five(data, roster)):
             a = by_slot[data["rosters"][roster]["team"], slot]
             clocks = (
@@ -163,13 +180,25 @@ def validate_bindings(w):
             for key in ("tradeTarget", "previousTarget"):
                 if a[key] is not None and a[key] not in w["stats"]:
                     raise ValueError("Неизвестная цель игрока")
+            expected_role, expected_captain = m["role"], m["captain"]
+            if jobs:
+                frozen = {side: rows[m["player"]] for side, rows in jobs.items()}
+                active = frozen[a["team"]]
+                bindings = {"sideRole": "role", "playingStyle": "style", "secondaryCaller": "secondaryCaller",
+                            "secondaryAwper": "secondaryAwper", "closer": "closer", "preferredCarrier": "carrier",
+                            "formationSeat": "formationSeat", "anchorSlot": "anchorSlot"}
+                registered = "Капитан" if m["captain"] else world.ROLE_NAMES[m["role"]]
+                if (frozen != a.get("sideAssignments") or a.get("registeredRole") != registered
+                        or any(a.get(key) != active.get(field) for key, field in bindings.items())):
+                    raise ValueError("Назначения матча расходятся с зафиксированным планом")
+                expected_role, expected_captain = active["family"], active["igl"]
             if (
                 a["club"],
                 a["slot"],
                 a["playerId"],
                 a["playingRole"],
                 a["appointed"],
-            ) != (club, slot, m["player"], m["role"], m["captain"]):
+            ) != (club, slot, m["player"], expected_role, expected_captain):
                 raise ValueError("Участник матча расходится с заявленной пятёркой")
     check_coach(w)
 
@@ -232,6 +261,18 @@ def project(w, view="full", *, observer_club=None):
                 "club",
             )
         }
+        if "registeredRole" in a and (a["teamId"] != w["coachTeamId"] or not friendly):
+            marker["role"] = a["registeredRole"]
+        if motion := a.get("motion"):
+            moving = bool(a["hp"]) and w["phase"] in ("live", "planted")
+            marker["motionV1"] = {
+                "mode": motion["mode"] if moving else "idle",
+                "speed": round(motion["speed"], 3) if moving else 0,
+                "equipped": "Knife" if motion["knife"] else a["weapon"],
+                "scoped": bool(moving and motion.get("scoped")),
+            }
+            if not friendly:
+                marker["weapon"] = marker["motionV1"]["equipped"]
         if space:
             marker["z"]=a["z"]
         marker.update(
@@ -332,7 +373,8 @@ def project(w, view="full", *, observer_club=None):
             club=a["club"],
             teamId=a["teamId"],
             team=a["team"],
-            role=a["role"],
+            role=a["role"] if a["teamId"] == w["coachTeamId"] and view in ("full", a["team"])
+                 else a.get("registeredRole", a["role"]),
             **w["stats"][a["id"]],
         )
         if view not in ("full", a["team"]) and w["phase"] != "finished":

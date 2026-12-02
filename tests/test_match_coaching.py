@@ -346,11 +346,11 @@ def test_rehearsed_fast_plan_uses_current_support_and_opening_readiness(monkeypa
     snapshots = []
     original = round_sim.resolve_round
 
-    def record(rng, powers, lineups, cash, stats):
+    def record(rng, powers, lineups, cash, stats, tables=None):
         snapshots.append(
             [(p["assist"], p["openingWeight"], p["usualAssist"]) for p in lineups[0]]
         )
-        return original(rng, powers, lineups, cash, stats)
+        return original(rng, powers, lineups, cash, stats, tables)
 
     monkeypatch.setattr(round_sim, "resolve_round", record)
     result = round_sim.play_map(game, "de_mirage", teams[0], 564)

@@ -1,0 +1,19 @@
+map,area,seed,age,clock,c4,initial,due,before_heard,before_plant,before_end,before_event_tick,before_rotate_ticks,before_path,before_cross_525_594,before_still_samples,before_longest_still_ticks,after_heard,after_plant,after_end,after_event_tick,after_rotate_ticks,after_path,after_cross_525_594,after_still_samples,after_longest_still_ticks
+de_ancient,1283,17,0,750,True,A,204,True,A,Sable установил C4,346,,165.84,0,13,39,True,A,Sable установил C4,331,,162.22,0,13,39
+de_anubis,29,17,0,750,True,A,204,True,,Контур · Устранение,645,,449.62,0,45,21,True,A,Sable установил C4,377,,246.68,0,14,42
+de_cache,2088,17,0,750,True,A,204,True,,Контур · Устранение,535,,412.31,0,23,45,True,A,Sable установил C4,400,,292.22,0,13,39
+de_dust2,46,17,0,750,True,A,204,True,A,Sable установил C4,487,,393.88,0,13,39,True,,Контур · Устранение,381,,288.84,0,8,24
+de_inferno,1011,17,0,750,True,A,204,True,A,Sable установил C4,282,,57.27,0,14,42,True,A,Sable установил C4,276,,56.51,0,14,42
+de_inferno,1011,2,0,750,True,B,204,True,,Север · Устранение,312,,165.29,0,3,9,True,A,Sable установил C4,281,206,64.86,0,13,39
+de_inferno,206,17,0,750,True,A,204,True,,Контур · Устранение,910,,303.86,27,145,42,True,A,Sable установил C4,381,,252.57,0,14,42
+de_inferno,206,2,0,750,True,B,204,True,,Север · Устранение,440,,219.19,0,28,15,True,A,Sable установил C4,391,206,267.99,0,13,39
+de_inferno,206,56800,0,750,True,B,204,True,B,Sable установил C4,624,,613.59,0,14,42,True,A,Sable установил C4,391,206,267.99,0,13,39
+de_inferno,805,17,0,750,False,A,204,True,,Контур · Устранение,382,,189.44,0,19,24,True,,Север · Устранение,623,,259.87,0,80,51
+de_inferno,805,17,0,750,True,A,204,True,A,Sable установил C4,360,,184.69,0,14,42,True,A,Sable установил C4,314,,130.37,0,13,39
+de_inferno,805,17,0,90,True,A,204,True,,Контур · Время,290,,128.73,0,7,21,True,,Контур · Время,290,,127.71,0,6,18
+de_inferno,805,17,85,750,True,A,204,False,A,Sable установил C4,445,,192.32,0,13,39,False,A,Sable установил C4,399,,137.55,0,14,42
+de_inferno,805,2,0,750,True,B,204,True,,Север · Устранение,315,,167.39,0,3,9,True,A,Sable установил C4,315,206,129.9,0,14,42
+de_mirage,988,17,0,750,True,A,204,True,,Север · Устранение,531,,499.1,0,6,12,True,A,Sable установил C4,363,,217.78,0,14,42
+de_nuke,295,17,0,750,True,A,204,True,A,Sable установил C4,306,,91.13,0,14,42,True,A,Sable установил C4,299,,97.47,0,13,39
+de_train,685,17,0,750,True,A,204,True,A,Sable установил C4,359,,180.12,0,14,42,True,A,Sable установил C4,325,,138.43,0,14,42
+de_vertigo,981,17,0,750,True,A,204,True,A,Sable установил C4,521,,426.09,0,13,39,True,,Север · Устранение,431,386,334.04,0,16,39

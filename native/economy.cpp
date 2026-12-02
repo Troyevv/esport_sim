@@ -286,7 +286,7 @@ void buy_equipment(Json &w, const Json &cfg, const std::string &side, const Json
         Items choices{rifle, smg};
         if (context == "Антиэко" && a->at("playingRole") != "awper")
             std::swap(choices[0], choices[1]);
-        if (a->at("playingRole") == "awper" && budget == "Полная" && context != "Антиэко") {
+        if ((a->at("playingRole") == "awper" || a->value("secondaryAwper", false)) && budget == "Полная" && context != "Антиэко") {
             int available = 0;
             for (const auto &[id, n] : funds)
                 available += n;
