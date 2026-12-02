@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 from . import engine
 
-AGENT_POLICY = 13
+AGENT_POLICY = 14
 UTILITY_STATS = ("flashesThrown", "enemiesFlashed", "alliesFlashed", "selfFlashes",
                  "enemyBlindTicks", "flashAssists", "heThrown", "heDamage", "smokesThrown",
                  "smokeScreenTicks", "smokesOpened", "smokeShots", "firesQuenched",

@@ -1,3 +1,4 @@
+#include "attack_duties.hpp"
 #include "grenades.hpp"
 #include "agent_helpers.hpp"
 #include "radio.hpp"
@@ -111,7 +112,7 @@ Json AgentTurn::priority_intent() {
         }
     }
     auto pos = actor_point(a);
-    if (!rescuing && !board && !reinforce && (!collective_attack(w) || action.empty()) && squad.size() < 5 && a.at("playingRole") == "support" &&
+    if (!rescuing && !board && !reinforce && (!collective_attack(w) || action.empty()) && squad.size() < 5 && !attack_job(plan,a) && a.at("playingRole") == "support" &&
         side == "T" && w.at("phase") == "live" && (device.empty() || device.at("carrier") != a.at("id"))) {
         const auto &slots = plan.at("orders").at("slots");
         auto lane = slots.at(slot).at("lane");

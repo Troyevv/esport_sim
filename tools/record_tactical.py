@@ -34,7 +34,7 @@ def geometry_probe(space, a):
 
 def inspect_actor(a, w, by_id, space):
     destination = a["dest"]
-    plan = w["plans"][a["team"]]
+    plan = w["plans"].get(a["team"], {})
     return dict(
         rays=geometry_probe(space, a),
         navArea=a["navArea"],
@@ -48,9 +48,8 @@ def inspect_actor(a, w, by_id, space):
         knowledge=a["knowledge"],
         group=a.get("groupDuty") or a.get("groupLead"),
         order={
-            k: plan[k]
-            for k in ("captain", "commandKind", "defenseCall", "site", "issued")
-            if k in plan
+            **{k: plan[k] for k in ("captain", "commandKind", "defenseCall", "site", "issued") if k in plan},
+            **{k: plan[k][a["id"]] for k in ("attackDuties", "plantDuties") if a["id"] in plan.get(k, {})},
         },
     )
 
@@ -60,6 +59,10 @@ def record(name, seed, start, count):
     w["autonomous"] = True
     owner = native_match_state.open_game(w)
     owner.advance(start)
+    return record_owner(owner, name, seed, count)
+
+
+def record_owner(owner, name, seed, count):
     frames = []
     geometry = cs2_maps.get(name)
     nav = {}

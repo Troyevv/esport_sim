@@ -1,3 +1,4 @@
+#include "attack_duties.hpp"
 #include "grenades.hpp"
 #include "radio.hpp"
 #include "agent_helpers.hpp"
@@ -135,6 +136,17 @@ Json AgentTurn::crossing(const Json &order, std::string site) {
         }
         gadgets = feint ? std::vector<std::string>{"Ложная", "Дым", "Свет"}
                         : std::vector<std::string>{"Дым", "Свет"};
+        if (auto job = attack_job(plan, a);
+            job && job->at("role") == "support" && !feint && !active(plan, "board")) {
+            for (auto mate : squad) {
+                if (mate->at("id") != job->at("partner") || !sees_teammate(*mate) ||
+                    now - mate->value("lastMove", Tick{-100}) > 3 || gap(*mate) > 32)
+                    continue;
+                // The normal flight, reservation and friendly flash checks below still apply.
+                gadgets = {"Свет", "Дым"};
+                break;
+            }
+        }
         if (collective_attack(w) && pressure)
             gadgets = {"Огонь", "Дым", "Свет"};
         if (collective_attack(w) && !pressure && !feint && active(probe, "stations") &&

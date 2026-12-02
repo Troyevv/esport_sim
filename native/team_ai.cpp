@@ -1,4 +1,4 @@
-#include "team_ai.hpp"
+#include "attack_duties.hpp"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -197,6 +197,25 @@ void captain_review(Json &w, const Json &cfg, const OpeningMap &arena, const std
         if (r.at("source") != "Слух" && r.at("source") != "Граната" && now - r.at("tick").get<Tick>() <= 74) {
             contacts.push_back(&r);
             ids.push_back(id);
+        }
+    }
+    if (side == "T" && w.value("agentPolicy", 0) >= 14 && !arena.objectives().grid()) {
+        const bool planted = w.at("phase") == "planted";
+        const char *key = planted ? "plantDuties" : "attackDuties";
+        Tick last_report = -1;
+        if (planted)
+            for (const auto *r : contacts)
+                if (now - r->at("tick").get<Tick>() < 35 && !r->value("disputed", false))
+                    last_report = std::max(last_report, r->at("tick").get<Tick>());
+        const bool new_contact = planted && last_report != plan.value("plantReport", Tick{-1});
+        if ((planted || (w.at("phase") == "live" && plan.value("board", Json(nullptr)).empty())) &&
+            (new_contact || !plan.contains(key) || plan.at(key).size() != squad.size() ||
+             now >= plan.at("review").get<Tick>())) {
+            if (planted) {
+                assign_postplant(w, cfg, arena, plan, squad, reports);
+                plan["plantReport"] = last_report;
+            } else
+                assign_attack_duties(w, cfg, arena, plan, squad, reports);
         }
     }
     if (now < plan.at("review").get<Tick>())

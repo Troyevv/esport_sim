@@ -1,4 +1,5 @@
 #include "attack_options.hpp"
+#include "attack_duties.hpp"
 #include "agent_helpers.hpp"
 #include "grid_round.hpp"
 #include <algorithm>
@@ -88,7 +89,9 @@ Json feint_jobs(const Json &w, const OpeningMap &arena, const Squad &squad, cons
     std::erase(wing, carrier);
     std::stable_sort(wing.begin(), wing.end(), [&](auto l, auto r) {
         auto cost = [&](auto a) {
-            return travel_ticks(arena, other, a->at("navArea")) - 10 * (a->at("playingRole") == "lurker") -
+            auto duty = attack_job(w.at("plans").at("T"), *a);
+            const auto &role = duty ? duty->at("role") : a->at("playingRole");
+            return travel_ticks(arena, other, a->at("navArea")) - 10 * (role == "lurker") -
                    4 * int(a->at("utility").size());
         };
         return cost(l) < cost(r);
@@ -252,7 +255,11 @@ void compare_attack(Json &w, const Json &cfg, const OpeningMap &arena, Json &pla
     const std::string choice = best->name;
     plan["assessment"] = {
         {"tick", now}, {"scores", scores}, {"acknowledged", acknowledged}, {"choice", choice}};
-    if (choice == prior && choice != "rotate")
+    bool lost_assignee = false;
+    if (plan.contains("attackDuties") && plan.contains("commandJobs"))
+        for (const auto &[id, duty] : plan.at("commandJobs").items())
+            lost_assignee |= !plan.at("attackDuties").contains(id);
+    if (choice == prior && choice != "rotate" && !lost_assignee)
         return;
 
     const auto oldJobs = plan.value("commandJobs", Json::object());
@@ -275,12 +282,39 @@ void compare_attack(Json &w, const Json &cfg, const OpeningMap &arena, Json &pla
                 a->erase("feintThrown");
     }
     if (choice == "space" || choice == "save") {
-        for (auto a : squad) {
+        auto candidates = squad;
+        if (choice == "space" && plan.contains("attackDuties")) {
+            auto rank = [&](auto actor) {
+                auto duty = attack_job(plan, *actor);
+                return duty && duty->at("role") == "entry" ? 0 : duty && duty->at("role") == "flex" ? 1 : 2;
+            };
+            std::stable_sort(candidates.begin(), candidates.end(),
+                             [&](auto l, auto r) { return rank(l) < rank(r); });
+        }
+        for (auto a : candidates) {
             const auto &order = plan.at("orders").at("slots").at(a->at("slot").get<int>());
             if (choice == "space") {
                 if (a == carrier || distance(actor_point(*a), order.at("stage")) < 6)
                     continue;
-                jobs[a->at("id").get<std::string>()] = job(order.at("stage"), order.at("watch"), site);
+                const Point stage = order.at("stage"), watch = order.at("watch");
+                jobs[a->at("id").get<std::string>()] = job(stage, watch, site);
+                if (auto duty = attack_job(plan, *a); duty && duty->at("role") == "entry") {
+                    auto mate = std::ranges::find_if(
+                        squad, [&](auto p) { return p->at("id") == duty->at("partner"); });
+                    if (mate != squad.end() && *mate != carrier) {
+                        auto options = nearby_points(nav, stage, 19);
+                        std::erase_if(options, [&](auto &q) {
+                            return distance(q, stage) < 5 || nav.hit(q, stage, 1, 64, 64) ||
+                                   nav.hit(q, watch, 1, 64, 64);
+                        });
+                        const auto origin = actor_point(**mate);
+                        std::stable_sort(options.begin(), options.end(), [&](auto &p, auto &q) {
+                            return distance(origin, p) < distance(origin, q);
+                        });
+                        if (auto cover = first_reachable(nav, origin, options, (*mate)->at("navArea")))
+                            jobs[(*mate)->at("id").get<std::string>()] = job(*cover, watch, site);
+                    }
+                }
                 break;
             }
             std::vector<Point> spots;

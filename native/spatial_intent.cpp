@@ -1,3 +1,4 @@
+#include "attack_duties.hpp"
 #include "agent_helpers.hpp"
 #include "grenades.hpp"
 #include "radio.hpp"
@@ -81,6 +82,9 @@ Json AgentTurn::spatial_intent() {
         }
     auto goal = order.at("hold").get<Point>(), watch = order.at("watch").get<Point>();
     int familiar = player.at("mapKnowledge").value(w.at("mapId").get<std::string>().substr(3), 0);
+    const Json *duty = side == "T" && live && !active(plan, "board") ? attack_job(plan, a) : nullptr;
+    // Group calls can add fields to the actor while resolving this intent.
+    const std::string role = duty ? duty->at("role") : a.at("playingRole");
     auto remaining = w.at("deadline").get<Tick>() - now;
     bool carrying = !device.empty() && device.at("carrier") == a.at("id");
     if (!live) {
@@ -126,7 +130,7 @@ Json AgentTurn::spatial_intent() {
                 }
             }
             if (collective_attack(w) && !carrying && squad.size() >= 3 && latest && visual(*latest) &&
-                a.at("playingRole") == "lurker" && now - latest->at("tick").get<Tick>() < 20 &&
+                role == "lurker" && now - latest->at("tick").get<Tick>() < 20 &&
                 remaining > 150 && !active(plan, "board")) {
                 const auto q = actor_point(*latest), ahead = arena.site_point(site);
                 if (distance(pos, q) < 55 && (q[0]-pos[0])*(ahead[0]-pos[0]) + (q[1]-pos[1])*(ahead[1]-pos[1]) < 0) {
@@ -282,7 +286,7 @@ Json AgentTurn::spatial_intent() {
         }
     }
     if (side == "T" && !active(plan, "probe") && plan.at("style") == "Контроль карты" &&
-        a.at("playingRole") == "lurker" && live && a.at("waypoint") == 0 && !latest &&
+        role == "lurker" && live && a.at("waypoint") == 0 && !latest &&
         now - plan.at("start").get<Tick>() < 2 * familiar && !carrying) {
         auto &ids = arena.layout().places.at(arena.profile().at("middle").get<std::string>());
         auto nearest = *std::min_element(ids.begin(), ids.end(), [&](auto l, auto r) {
@@ -358,7 +362,7 @@ Json AgentTurn::spatial_intent() {
     }
     if (latest && action.empty() && !checking && !a.at("utility").empty() &&
         now >= std::max(a.at("throwAt").get<Tick>(), a.value("assistReview", Tick{0})) && age < 15 &&
-        (a.at("playingRole") == "support" || skills.at("coordination").get<int>() + familiar >= 145)) {
+        (role == "support" || skills.at("coordination").get<int>() + familiar >= 145)) {
         Squad partners;
         for (auto m : squad)
             if (m != &a && ally_covers(*m, *latest))
@@ -396,6 +400,43 @@ Json AgentTurn::spatial_intent() {
             }
         }
     }
+    if (duty && !carrying && !latest && action.empty() && remaining > 100 &&
+        a.at("status").get_ref<const std::string &>().starts_with("Выход на ")) {
+        const auto mate =
+            std::ranges::find_if(squad, [&](auto m) { return m->at("id") == duty->at("partner"); });
+        if (mate != squad.end()) {
+            const Point front = actor_point(**mate);
+            const auto &lane = arena.objectives().ingress().at(site).at(order.value("lane", 0));
+            const bool ahead = arena.objectives().site_cost(site, (*mate)->at("navArea"), 0) <
+                               arena.objectives().site_cost(site, a.at("navArea"), 0);
+            if ((role == "second" || role == "support" || role == "flex") && ahead &&
+                gap(**mate) > (role == "second" ? 16 : 27) && gap(**mate) < 52 && sees_teammate(**mate)) {
+                goal = front;
+                watch = order.at("watch").get<Point>();
+                a["status"] = role == "second" ? "Сближается для размена" : "Прикрывает продвижение группы";
+            } else if (role == "awper" && ahead && gap(**mate) < 34 && a.at("waypoint") != 0) {
+                for (auto it = lane.rbegin(); it != lane.rend(); ++it) {
+                    const double range = distance(pos, *it);
+                    if (range < 24 || range > 90 || nav.hit(pos, *it, 1, 64, 64))
+                        continue;
+                    goal = pos;
+                    watch = *it;
+                    a["status"] = "Держит дальнюю линию выхода";
+                    break;
+                }
+            } else if (role == "lurker" && ahead && gap(**mate) < 40 && a.at("waypoint") != 0) {
+                const auto &other_lane = arena.objectives().ingress().at(site).at(1 - order.value("lane", 0));
+                for (auto it = other_lane.rbegin(); it != other_lane.rend(); ++it) {
+                    if (distance(pos, *it) < 9 || distance(pos, *it) > 60 || nav.hit(pos, *it, 1, 64, 64))
+                        continue;
+                    watch = *it;
+                    if (distance(pos, goal) < 4)
+                        a["status"] = "Наблюдает переход между подходами";
+                    break;
+                }
+            }
+        }
+    }
     const bool slow = live && side == "T" && plan.contains("commandKind") && plan.at("commandKind") == "slow";
     bool moved = move(goal, slow ? 1.25 : plan.at("style") == "Быстро" || !live ? 2 : 1.65);
     bool follow =
@@ -408,7 +449,9 @@ Json AgentTurn::spatial_intent() {
                                                distance(pos, actor_point(*m)) < 35;
                                     }))));
     if (moved) {
-        if (side == "CT" && (holding || !latest) && distance(actor_point(a), goal) < 22 + familiar / 6.)
+        if ((side == "CT" && (holding || !latest) && distance(actor_point(a), goal) < 22 + familiar / 6.) ||
+            (duty && role == "lurker" && !latest && watch != order.at("watch").get<Point>()) ||
+            (side == "T" && !live && plan.contains("plantDuties") && distance(actor_point(a), goal) < 12))
             heading_to(a, watch);
         if (follow && age < 12 + skills.at("positioning").get<int>() / 5)
             heading_to(a, anticipated(*latest));
