@@ -85,7 +85,7 @@ def room(w, permitted, roster):
             fatigue="Устал" if p["fatigue"] > 55 else "Утомлён" if p["fatigue"] > 27 else "Свеж",
             topics=a["topics"],
             order=a.get("coachOrder"),
-            head="/api/portraits/generated/" + heads[a["club"] * 5 + a["slot"]] if heads else None,
+            head=p.get("visual",{}).get("head") or ("/api/portraits/generated/" + heads[a["club"] * 5 + a["slot"]] if heads else None),
         )
     return dict(
         seconds=w["talkSeconds"],

@@ -5,6 +5,7 @@ import { refKey, type Pack } from "./databaseModel";
 type Status = {
   state: string;
   lineupCount?:number;
+  studio?:{available:boolean;ready:number;queued:number;failed:number};
   pack?: string;
   revision?: number;
   message?: string;
@@ -137,10 +138,13 @@ export function PortraitImport({
       <summary>Студийные портреты</summary>
       <div>
         <p>
-          Готовые портреты устанавливаются на домашний сервер. В профилях,
+          Домашний сервер автоматически рисует условную внешность игроков и штаба на CPU. В профилях,
           составах и матчах внешность игрока сохраняется при смене клубной
           формы.
         </p>
+        {status?.studio && <p role="status">{status.studio.available ?
+          `FLAME · готово ${status.studio.ready}, в очереди ${status.studio.queued}, ошибок ${status.studio.failed}` :
+          "Для рендера установите Blender 4.3.2 на домашнем сервере. Готовые портреты доступны из кэша."}</p>}
         <label>
           Личный пакет портретов (.esportraits)
           <input

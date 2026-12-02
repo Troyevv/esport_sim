@@ -397,7 +397,7 @@ def create_app(
             raise HTTPException(404, "Карьера уже сменилась")
         pack = store.careers.pack(active["source"])
         return career_scene.directory(pack, store.badges.index(pack), store.portraits,
-                                      active["team"], active.get("office", {}).get("positions"))
+                                      active["team"], active.get("office", {}).get("positions"), active.get("teams"))
 
     @app.get("/api/career/options/{key}/{revision}")
     async def career_options(key: str, revision: int):

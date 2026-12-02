@@ -53,7 +53,9 @@ test("полный BO1, колл, сохранение и итог матча", 
   await press("Обратиться · 10 с");
   await expect(room.locator(".round-clock")).toContainText("50 с");
   await expect(room.locator("details[open] blockquote")).toHaveCount(1);
-  await expect(room.locator("svg.game-portrait")).toHaveCount(5);
+  const portraits=room.locator(".bench-five .game-portrait[data-person]");
+  await expect(portraits).toHaveCount(5);
+  expect(new Set(await portraits.evaluateAll(nodes => nodes.map(n => n.getAttribute("data-person")))).size).toBe(5);
   await page.screenshot({path: info.outputPath("timeout-" + info.project.name + ".png"),fullPage:true});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   await page.getByLabel("План на ближайший раунд").selectOption("Выход B");

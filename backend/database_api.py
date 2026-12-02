@@ -92,12 +92,14 @@ def editor_router(app):
         editor_context()
         try:
             p = data.get(app.state.store.db, key, revision)
+            badges=app.state.store.badges.index(p)
             return dict(
                 data.envelope(p),
-                portraits=scene_portraits.index(p, app.state.store.portraits),
+                palettes=app.state.store.portraits.flame.brands(p,badges)[1],
+                portraits=scene_portraits.index(p, app.state.store.portraits, badges),
                 clubArt={
                     **club_art.archive_index(p),
-                    **app.state.store.badges.index(p),
+                    **badges,
                 },
             )
         except ValueError as exc:
@@ -117,19 +119,19 @@ def editor_router(app):
 
     @router.get("/{key}/{revision}/media/{group}/{ident}")
     async def media(key: str, revision: int, group: str, ident: str):
-        if group not in ("teams", "players", "organizations", "staff", "appearance"):
+        if group not in ("teams", "players", "organizations", "staff", "appearance", "staff-appearance"):
             raise HTTPException(404)
         try:
             record = data.get_record(
                 app.state.store.db,
                 key,
                 revision,
-                "players" if group == "appearance" else group,
+                {"appearance":"players","staff-appearance":"staff"}.get(group,group),
                 ident,
             )
             asset = (
                 record.get("appearance")
-                if group == "appearance"
+                if group in ("appearance","staff-appearance")
                 else record.get("logo") or record.get("photo")
             )
             if group in ("teams", "organizations"):

@@ -307,6 +307,8 @@ class CareerStore:
             require(type(value.get("revision")) is int, "Укажите редакцию базы")
             pack = self.pack(competition_scene.source(value["id"], value["revision"]))
             new = career.create(pack, value)
+            from . import scene_portraits
+            scene_portraits.index(pack, self.store.portraits, self.store.badges.index(pack), warm=True)
             forecast.note_upcoming(new, pack)
             self.save(state, "auto")
             state.pop("exhibitions", None)
