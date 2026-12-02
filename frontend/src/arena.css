@@ -90,6 +90,8 @@
  display:grid; grid-template-areas:"event event event" "home clock away";grid-template-columns:minmax(0,1fr) minmax(90px,14%) minmax(0,1fr);
  grid-template-rows:auto auto;align-items:stretch;border-radius:3px;margin:0 0 8px
 }
+.mx-match-screen .mx-broadcast-score {grid-template-areas:"event event event" "home clock away"}
+.mx-broadcast-score>.mx-round-clock {grid-area:clock}
 .mx-broadcast-score>.mx-score-event {grid-area:event}
 .mx-broadcast-score>.mx-score-team.own {grid-area:home}
 .mx-broadcast-score>.mx-score-team.rival {grid-area:away}

@@ -36,7 +36,7 @@ type Intent = {
   kind: string;
   value?: number|string|object;
 };
-const base = new URL(import.meta.env.VITE_SERVER_URL || location.origin);
+const base = new URL(import.meta.env.VITE_SERVER_URL || location.href);
 export const serverURL = (path: string) => new URL(path, base);
 const storageKey = "pending-command:" + base.origin;
 async function request(path: string, body?: unknown) {

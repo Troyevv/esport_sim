@@ -104,9 +104,15 @@ function roundCorner(keys: Key[], cursor: number, map: RadarMap) {
   b.curve = { c1, c2, lengths };
 }
 
+export type PresentationClock = {
+  displayTick(now:number):number;
+  displayWorld():Frame["world"]|undefined;
+  sample(id:string,now:number):Pose;
+  has(id:string):boolean;
+};
 export class RadarPlayback {
   private tracks = new Map<string, Track>();
-  private timeline: { at: number; tick: number }[] = [];
+  private timeline: { at: number; tick: number; world: Frame["world"] }[] = [];
   private last?: Frame;
   private online = false;
   private received = 0;
@@ -204,7 +210,7 @@ export class RadarPlayback {
     if (!bridge) this.timeline.length = 0;
     while (this.timeline.length > 1 && this.timeline[1].at <= this.cursor)
       this.timeline.shift();
-    this.timeline.push({ at: end, tick: world.tick });
+    this.timeline.push({ at: end, tick: world.tick, world });
     const visible = new Set(world.agents.map((a) => a.id));
     for (const id of this.tracks.keys())
       if (!visible.has(id)) this.tracks.delete(id);
@@ -254,6 +260,12 @@ export class RadarPlayback {
     const [a, b] = this.timeline;
     if (!b || this.cursor <= a.at) return a.tick;
     return a.tick + (b.tick - a.tick) * (this.cursor - a.at) / (b.at - a.at);
+  }
+
+  // Discrete actions use the same confirmed interval as interpolated positions.
+  displayWorld() {
+    if (!this.last?.running || !this.online || this.last.speed > 8) return this.last?.world;
+    return this.timeline[0]?.world;
   }
 
   has(id: string) {

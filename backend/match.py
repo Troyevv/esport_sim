@@ -241,6 +241,8 @@ def project(w, view="full"):
             knowledge=list(a["knowledge"].values()) if friendly else [],
         )
         if friendly:
+            if space and "lastShot" in a and "reloadAt" in a:
+                marker["poseV1"] = {"lastShot": a["lastShot"], "reloadUntil": a["reloadAt"]}
             primary, secondary = match_inventory.slots(a) if a["hp"] else (None, None)
             marker.update(primary=primary, secondary=secondary)
             marker.update(
