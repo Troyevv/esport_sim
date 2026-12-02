@@ -83,7 +83,8 @@ Json AgentTurn::spatial_intent() {
     auto goal = order.at("hold").get<Point>(), watch = order.at("watch").get<Point>();
     int familiar = player.at("mapKnowledge").value(w.at("mapId").get<std::string>().substr(3), 0);
     const Json *duty = side == "T" && live && !active(plan, "board") ? attack_job(plan, a) : nullptr;
-    const auto &role = duty ? duty->at("role") : a.at("playingRole");
+    // Group calls can add fields to the actor while resolving this intent.
+    const std::string role = duty ? duty->at("role") : a.at("playingRole");
     auto remaining = w.at("deadline").get<Tick>() - now;
     bool carrying = !device.empty() && device.at("carrier") == a.at("id");
     if (!live) {
