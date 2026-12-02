@@ -164,7 +164,8 @@ def create_app(
                     report, error = None, None
                     try:
                         if game:
-                            report = await asyncio.to_thread(career.simulate, game)
+                            with store.portraits.flame.process.simulation():
+                                report = await asyncio.to_thread(career.simulate, game)
                     except (ValueError, OSError, ArithmeticError, KeyError, IndexError) as exc:
                         error = f"Не удалось рассчитать встречу: {exc}"
                     async with condition:

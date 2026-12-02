@@ -129,7 +129,7 @@ def main():
     # Embree wrapper, compiler settings and the build/install entry points.
     source_dir = output / "portrait-source"
     for rel in ("native", "tools/build_native.py", "tools/source_fingerprint.py",
-                "tools/package_windows.py", "requirements-native.txt", "backend/instance.py"):
+                "tools/package_windows.py", "tools/portrait-color", "tools/bake_portrait_view.py", "requirements-native.txt", "backend/instance.py"):
         source_file = ROOT / rel
         dest = source_dir / rel
         dest.parent.mkdir(exist_ok=True, parents=True)

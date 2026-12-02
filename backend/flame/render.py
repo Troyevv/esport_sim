@@ -47,26 +47,64 @@ def available():
     return find_spec("backend._portrait_native") is not None
 
 
-def render(out, spec, cut, fit=None, width=WIDTH, samples=SAMPLES, shared=None, cancel=None, workers=None):
+def render(
+    out,
+    spec,
+    cut,
+    fit=None,
+    width=WIDTH,
+    samples=SAMPLES,
+    shared=None,
+    cancel=None,
+    workers=None,
+):
     from backend import _portrait_native
     from .embree import buffers, display
     from .worker import thread_budget
     import cv2
 
+    workers = workers or thread_budget()
+    cv2.setNumThreads(workers)
     spec = {**spec, "look": {**spec["look"], "fit": fit or {}}}
     anatomy = shared / "geometry.npz" if shared is not None else None
     if "camera_x" not in spec["look"]:
         if anatomy is not None and anatomy.is_file():
             with np.load(anatomy, allow_pickle=False) as stored:
-                spec["look"]["camera_x"] = float(stored["camera_x"]) if "camera_x" in stored else camera_from_mesh(stored["base"])
+                spec["look"]["camera_x"] = (
+                    float(stored["camera_x"])
+                    if "camera_x" in stored
+                    else camera_from_mesh(stored["base"])
+                )
         else:
-            mesh, _ = identity(spec["key"], spec["age"], spec["sex"], spec["beta"], spec.get("anatomy_revision", 1))
+            mesh, _ = identity(
+                spec["key"],
+                spec["age"],
+                spec["sex"],
+                spec["beta"],
+                spec.get("anatomy_revision", 1),
+            )
             spec["look"]["camera_x"] = camera_from_mesh(mesh)
-    images = {}
-    meta = prepare(out, spec["key"], spec["age"], spec["sex"], cut, spec, anatomy, native=True, textures=images)
+    images, geometry = {}, {}
+    meta = prepare(
+        out,
+        spec["key"],
+        spec["age"],
+        spec["sex"],
+        cut,
+        spec,
+        anatomy,
+        native=True,
+        textures=images,
+        geometry=geometry,
+    )
     if cancel is not None and cancel.is_set():
         raise InterruptedError("Studio shutdown")
-    linear, uv, _, _ = _portrait_native.render(*buffers(out, meta, images), meta["camera_x"], width, workers or thread_budget(), samples)
+    linear, uv, _, _ = _portrait_native.render(
+        *buffers(geometry, meta, images), meta["camera_x"], width, workers, samples
+    )
+    from .embree import FILM_KERNEL
+
+    uv = cv2.sepFilter2D(uv, -1, FILM_KERNEL, FILM_KERNEL)
     encoded, buffer = cv2.imencode(".png", np.ascontiguousarray(uv[:, :, ::-1]))
     if not encoded or uv[:, :, 2].max() < 62000:
         raise RuntimeError("Не удалось получить координаты ткани")

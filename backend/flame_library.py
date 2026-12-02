@@ -191,8 +191,8 @@ class FlameLibrary:
 
     def close(self):
         self.stop.set()
-        self.process.close()
         self.wake.set()
+        self.process.close()
         if self.worker:
             self.worker.join()
 
@@ -202,6 +202,8 @@ class FlameLibrary:
         with closing(self.library.connection()) as db:
             while not self.stop.is_set():
                 self.wake.clear()
+                if not self.process.wait_idle():
+                    return
                 if self.runtime_error and time.monotonic() < self.runtime_retry:
                     self.stop.wait(min(20, self.runtime_retry - time.monotonic()))
                     continue
@@ -210,6 +212,8 @@ class FlameLibrary:
                     (time.time(),),
                 ).fetchone()
                 if not task or not available():
+                    if self.stop.is_set():
+                        return
                     self.wake.wait(20)
                     continue
                 key, person, cut, fit = task

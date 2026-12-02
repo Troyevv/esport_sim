@@ -53,7 +53,7 @@ if(NAV_SANITIZERS AND EMBREE_TEST_LIBRARY)
     add_test(NAME ray_sanitizers COMMAND check_rays "${EMBREE_TEST_LIBRARY}")
 endif()
 
-pybind11_add_module(_portrait_native portrait/render.cpp portrait/shape.cpp rays.cpp)
+pybind11_add_module(_portrait_native portrait/render.cpp portrait/shape.cpp portrait/collar.cpp rays.cpp)
 target_include_directories(_portrait_native PRIVATE . vendor/embree4)
 target_link_libraries(_portrait_native PRIVATE ${CMAKE_DL_LIBS})
 target_compile_features(_portrait_native PRIVATE cxx_std_20)

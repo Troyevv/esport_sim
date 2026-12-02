@@ -86,6 +86,7 @@ struct Api {
     LOAD_RTC(rtcAttachGeometry);
     LOAD_RTC(rtcReleaseGeometry);
     LOAD_RTC(rtcIntersect1);
+    LOAD_RTC(rtcOccluded1);
 #undef LOAD_RTC
 };
 
@@ -112,7 +113,7 @@ public:
     std::unique_ptr<RTCSceneTy, decltype(&::rtcReleaseScene)> scene;
 
     Impl(const std::filesystem::path& path, std::vector<Vertex> source,
-         const std::vector<Face>& faces, const std::vector<std::uint8_t>& masks)
+         const std::vector<Face>& faces, const std::vector<std::uint8_t>& masks, bool portable_isa)
         : api(installed_api(path)), vertices(std::move(source)), scene(nullptr, api.rtcReleaseScene) {
         if (faces.size() != masks.size() || faces.size() > std::numeric_limits<std::int32_t>::max())
             throw std::invalid_argument("Invalid face or mask count");
@@ -127,7 +128,7 @@ public:
         }
         const auto count = vertices.size();
         vertices.emplace_back();
-        auto device = owned(api.rtcNewDevice("isa=sse2,threads=1"), api.rtcReleaseDevice);
+        auto device = owned(api.rtcNewDevice(portable_isa ? "isa=sse2,threads=1" : "threads=1"), api.rtcReleaseDevice);
         if (api.rtcGetDeviceProperty(device.get(), RTC_DEVICE_PROPERTY_VERSION) != RTC_VERSION)
             throw std::runtime_error("Incompatible Embree runtime version");
         scene = owned(api.rtcNewScene(device.get()), api.rtcReleaseScene);
@@ -167,11 +168,16 @@ public:
 };
 
 TriangleScene::TriangleScene(const std::filesystem::path& library, std::vector<Vertex> vertices,
-                             const std::vector<Face>& faces, const std::vector<std::uint8_t>& masks)
-    : impl_(std::make_unique<Impl>(library, std::move(vertices), faces, masks)) {}
+                             const std::vector<Face>& faces, const std::vector<std::uint8_t>& masks, bool portable_isa)
+    : impl_(std::make_unique<Impl>(library, std::move(vertices), faces, masks, portable_isa)) {}
 TriangleScene::~TriangleScene() = default;
 
 std::size_t TriangleScene::face_count() const { return impl_->face_ids.size(); }
+
+bool TriangleScene::blocked(RTCRay ray) const {
+    impl_->api.rtcOccluded1(impl_->scene.get(), &ray, nullptr);
+    return ray.tfar < 0;
+}
 
 void TriangleScene::intersect(std::span<RTCRayHit> rays) const {
     for (auto& item : rays) {

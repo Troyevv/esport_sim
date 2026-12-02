@@ -24,7 +24,18 @@ inline Vec unit(Vec v) {
 inline float sat(float x) { return std::clamp(x, 0.f, 1.f); }
 inline Vec mix(Vec a, Vec b, float t) { return a * (1 - t) + b * t; }
 inline float lin(float x) {
-  return x <= .04045f ? x / 12.92f : std::pow((x + .055f) / 1.055f, 2.4f);
+  static const auto table = [] {
+    std::array<float, 4097> v{};
+    for (size_t i = 0; i < v.size(); ++i) {
+      float t = i / 4096.f;
+      v[i] = t <= .04045f ? t / 12.92f : std::pow((t + .055f) / 1.055f, 2.4f);
+    }
+    return v;
+  }();
+  if (x > 1.f) return std::pow((x + .055f) / 1.055f, 2.4f);
+  float index = std::max(0.f, x) * 4096;
+  int i = std::min(4095, int(index));
+  return table[i] + (table[i+1] - table[i]) * (index-i);
 }
 inline Vec linear(Vec v) { return {lin(v.x), lin(v.y), lin(v.z)}; }
 inline uint32_t hash(uint32_t x) {
@@ -48,9 +59,9 @@ struct Texture {
     std::array<float, 4> result{};
     for (int k = 0; k < 4; ++k) {
       auto p = [&](int i, int j) { return float(pixels[(j * w + i) * 4 + k]); };
-      result[k] = std::lerp(std::lerp(p(a, b), p(c, b), x - a),
-                            std::lerp(p(a, d), p(c, d), x - a), y - b) /
-                  255;
+      float top = p(a,b) + (p(c,b) - p(a,b)) * (x-a);
+      float bottom = p(a,d) + (p(c,d) - p(a,d)) * (x-a);
+      result[k] = (top + (bottom-top)*(y-b)) * (1.f/255.f);
     }
     return result;
   }
@@ -76,3 +87,30 @@ constexpr std::array<Light, 4> lights{
      {{.41f, .13f, .44f}, {.69f, .83f, 1}, 3.4f, .305f},
      {{.21f, .36f, -.29f}, {1, .80f, .66f}, 3.6f, .175f},
      {{-.09f, .14f, .42f}, {1, .98f, .95f}, .33f, .0275f}}};
+
+struct DiskSample { float x, y, z; };
+inline const auto &hemisphere_samples() {
+  static const auto samples = [] {
+    std::array<DiskSample, 256> values{};
+    for (int i=0; i<256; ++i) {
+      float t = (i + .5f) / 256.f;
+      float angle = 2.39996323f * i;
+      values[i] = {std::sqrt(t)*std::cos(angle), std::sqrt(t)*std::sin(angle), std::sqrt(1-t)};
+    }
+    return values;
+  }();
+  return samples;
+}
+struct LightFrame { Vec target, u, v; };
+inline const auto &light_frames() {
+  static const auto frames = [] {
+    std::array<LightFrame, 4> values{};
+    for (size_t i=0; i<lights.size(); ++i) {
+      Vec axis = unit(Vec{0,-.02f,0} - lights[i].pos);
+      Vec u = unit(cross(axis, {0,1,0}));
+      values[i] = {axis, u * lights[i].radius, cross(axis,u)*lights[i].radius};
+    }
+    return values;
+  }();
+  return frames;
+}

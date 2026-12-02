@@ -1,5 +1,6 @@
 """Deterministic, edge-preserving print treatment and a common studio backdrop."""
 
+from functools import lru_cache
 import cv2
 import numpy as np
 from PIL import Image
@@ -7,16 +8,17 @@ from PIL import Image
 cv2.setNumThreads(1)
 
 
+@lru_cache(maxsize=3)
+def backdrop(h, w):
+    y, x = np.ogrid[:h, :w]
+    glow = np.exp(-(((x/w - .38)/.78)**2) - ((y/h - .38)/.72)**2)
+    return np.array([17,31,36]) + np.array([22,30,27]) * glow[...,None]
+
+
 def finish(raw, style):
     rgba = np.asarray(raw if isinstance(raw, Image.Image) else Image.open(raw).convert("RGBA"))
     h, w = rgba.shape[:2]
-    y, x = np.mgrid[:h, :w]
-    u = x / w
-    v = y / h
-    glow = np.exp(-(((u - 0.38) / 0.78) ** 2) - ((v - 0.38) / 0.72) ** 2)
-    edge = np.asarray([17, 31, 36])
-    center = np.asarray([39, 61, 63])
-    bg = edge + (center - edge) * glow[..., None]
+    bg = backdrop(h,w)
     a = rgba[..., 3:4].astype("f") / 255
     rgb = np.uint8(np.clip(rgba[..., :3] * a + bg * (1 - a), 0, 255))
     # Non-local means removes Monte Carlo speckle before tone boundaries are

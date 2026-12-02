@@ -10,7 +10,6 @@ from .anatomy import (
     REST,
     FACES,
     ROOT,
-    EXPRESSION,
     identity,
     look,
     portrait_expression,
@@ -43,8 +42,12 @@ GROOM = {
 def pigment_field(sex, age):
     # The rest-space atlas and its mask are fixed. Blend its two endpoints per person.
     yy, xx = np.mgrid[:768, :576]
-    points = np.column_stack((xx.ravel() / 3000 - .096, .138 - yy.ravel() / 3000, np.full(xx.size, .059)))
-    return pigmentation(points, {"sex": sex, "age": age}).reshape(768, 576, 3).astype("f")
+    points = np.column_stack(
+        (xx.ravel() / 3000 - 0.096, 0.138 - yy.ravel() / 3000, np.full(xx.size, 0.059))
+    )
+    return (
+        pigmentation(points, {"sex": sex, "age": age}).reshape(768, 576, 3).astype("f")
+    )
 
 
 def texture_files(out, l, key, base, textures=None):
@@ -52,10 +55,13 @@ def texture_files(out, l, key, base, textures=None):
     x = np.arange(w, dtype="f")[None, :] / 3000 - 0.096
     y = 0.138 - np.arange(h, dtype="f")[:, None] / 3000
     ax = abs(x)
-    age_mix = np.clip((l["age"] - 28) / 38, 0, 1)
+    age_mix = float(np.clip((l["age"] - 28) / 38, 0, 1))
     young = pigment_field(l["sex"], 28)
     pigment = young + age_mix * (pigment_field(l["sex"], 66) - young)
-    rgb = ((1 + (pigment - 1) * (1.18 + 0.28 * np.clip((l["age"] - 32) / 38, 0, 1))) * l["skin"]).astype("f")
+    rgb = (
+        (1 + (pigment - 1) * (1.18 + 0.28 * np.clip((l["age"] - 32) / 38, 0, 1)))
+        * l["skin"]
+    ).astype("f")
 
     def output(name, image):
         if textures is None:
@@ -68,7 +74,8 @@ def texture_files(out, l, key, base, textures=None):
 
     def paint(col, a):
         nonlocal rgb
-        rgb = rgb * (1 - a[..., None]) + col * a[..., None]
+        alpha = np.asarray(a, dtype="f")[..., None]
+        rgb += (np.asarray(col, dtype="f") - rgb) * alpha
 
     paint(
         l["skin"] * [1.055, 0.81, 0.82],
@@ -343,14 +350,22 @@ def add_features(scene, v, l, key):
             line(track(p), 0.00052, 13)
 
 
-def attach_groom(out, scene, v, l, key):
+@lru_cache(maxsize=3)
+def groom_source(groom):
+    with Image.open(ROOT / "grooms" / (groom + ".png")) as image:
+        texture = np.array(image.convert("RGBA"))
+    with np.load(ROOT / "grooms" / (groom + ".npz"), allow_pickle=False) as data:
+        return texture, {k: data[k] for k in ("v", "f", "uv")}
+
+
+def attach_groom(out, scene, v, l, key, textures=None, geometry=None):
     fit = stream(key, "haircut")
     groom = l["cut"]
-    # Declare the texture as RGB colour + alpha to Blender. A two-channel
-    # PNG is interpreted differently by OCIO, despite equal decoded pixels.
-    with Image.open(ROOT / "grooms" / (groom + ".png")) as texture:
-        texture.convert("RGBA").save(out / "groom.png", compress_level=1)
-    gr = np.load(ROOT / "grooms" / f"{groom}.npz")
+    texture, gr = groom_source(groom)
+    if textures is None:
+        Image.fromarray(texture).save(out / "groom.png", compress_level=1)
+    else:
+        textures["groom"] = texture
     p = gr["v"].copy()
     # Keep the scalp registration, vary the sweep and fall of the free ends.
     handedness = fit.choice([-1, 1])
@@ -404,10 +419,26 @@ def attach_groom(out, scene, v, l, key):
     from .locks import add_locks
 
     add_locks(scene, posed, faces_hair, gr["uv"], scalp, groom, key)
-    np.savez(out / "hair.npz", v=posed, f=faces_hair, uv=gr["uv"], density=scalp)
+    hair = dict(v=posed, f=faces_hair, uv=gr["uv"], density=scalp)
+    if geometry is None:
+        np.savez(out / "hair.npz", **hair)
+    else:
+        geometry["hair"] = hair
 
 
-def prepare(out, key, age, sex, kit, spec=None, anatomy=None, *, native=False, textures=None):
+def prepare(
+    out,
+    key,
+    age,
+    sex,
+    kit,
+    spec=None,
+    anatomy=None,
+    *,
+    native=False,
+    textures=None,
+    geometry=None,
+):
     out.mkdir(parents=True, exist_ok=True)
     l = look(key, age, sex)
     if spec is not None:
@@ -428,15 +459,29 @@ def prepare(out, key, age, sex, kit, spec=None, anatomy=None, *, native=False, t
     else:
         if native and spec is not None and "camera_x" in l:
             from backend import _portrait_native
+
             beta = np.asarray(spec["beta"], dtype=float)
-            ageing = stream(key, "soft-tissue-age").uniform(0.82, 1.18) if revision >= 2 else 0
+            ageing = (
+                stream(key, "soft-tissue-age").uniform(0.82, 1.18)
+                if revision >= 2
+                else 0
+            )
             from .anatomy import DIRECTIONS
+
             base = _portrait_native.shape(REST, DIRECTIONS, beta, age, ageing)
         else:
-            base, beta = identity(key, age, sex, spec["beta"] if spec else None, revision)
+            base, beta = identity(
+                key, age, sex, spec["beta"] if spec else None, revision
+            )
         v = portrait_expression(base, key, native=native)
         if anatomy is not None:
-            np.savez_compressed(out / "geometry.npz", base=base, beta=beta, posed=v, **({"camera_x": l["camera_x"]} if "camera_x" in l else {}))
+            np.savez_compressed(
+                out / "geometry.npz",
+                base=base,
+                beta=beta,
+                posed=v,
+                **({"camera_x": l["camera_x"]} if "camera_x" in l else {}),
+            )
     scene = Scene()
     add_head(scene, v, KITS[kit][3], l.get("fit"))
     add_kit(scene, v, l, KITS[kit][3])
@@ -446,7 +491,7 @@ def prepare(out, key, age, sex, kit, spec=None, anatomy=None, *, native=False, t
     groom = l["cut"]
     grow(scene, v, l, key, scalp=True)
     if groom not in CLOSE:
-        attach_groom(out, scene, v, l, key)
+        attach_groom(out, scene, v, l, key, textures, geometry)
     if l["beard"] != "clean":
         grow(scene, v, l, key, scalp=False)
     points, faces, mat, rest, tones = scene.pack()
@@ -468,8 +513,7 @@ def prepare(out, key, age, sex, kit, spec=None, anatomy=None, *, native=False, t
     lighting[skin] = np.clip(
         (planar @ np.array([-0.56, 0.53, 0.63]) + 0.65) / 1.65, 0, 1
     )
-    np.savez(
-        out / "scene.npz",
+    body = dict(
         v=points,
         f=faces,
         mat=mat,
@@ -479,6 +523,10 @@ def prepare(out, key, age, sex, kit, spec=None, anatomy=None, *, native=False, t
         scalp=scalp_field(rest, l).astype("f"),
         beard=beard_field(rest, l["beard"]).astype("f"),
     )
+    if geometry is None:
+        np.savez(out / "scene.npz", **body)
+    else:
+        geometry["body"] = body
     meta = dict(
         id=key,
         age=age,

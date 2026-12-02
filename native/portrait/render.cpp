@@ -30,10 +30,11 @@ struct Scene {
   std::array<Texture, 8> tex;
   std::array<Vec, 28> colors;
   float scalp_tint, beard_tint;
+  bool has_cards = false;
   std::unique_ptr<esport::TriangleScene> bvh;
 
   bool trace(Vec origin, Vec dir, float distance, uint32_t seed,
-             Surface &out) const {
+             Surface &out, bool visibility_only = false) const {
     RTCRayHit ray{};
     ray.ray.org_x = origin.x;
     ray.ray.org_y = origin.y;
@@ -43,6 +44,10 @@ struct Scene {
     ray.ray.dir_z = dir.z;
     ray.ray.tnear = .00004f;
     ray.ray.mask = 1;
+    if (visibility_only && !has_cards) {
+      ray.ray.tfar = distance;
+      return bvh->blocked(ray.ray);
+    }
     for (int layer = 0; layer < 20; ++layer) {
       ray.ray.tfar = distance;
       bvh->intersect({&ray, 1});
@@ -56,12 +61,14 @@ struct Scene {
         return a.*field * r + b.*field * t + c.*field * s;
       };
       int mat = materials[idx];
+      if (visibility_only && mat != 18) return true;
       float u = at(&Vertex::u), v = at(&Vertex::v);
       if (mat == 18 && tex[3].sample(u, v)[3] * at(&Vertex::density) <
                            random01(seed + idx)) {
         ray.ray.tnear = ray.ray.tfar + .000012f;
         continue;
       }
+      if (visibility_only) return true;
       Vec normal = unit(at(&Vertex::normal));
       if (dot(normal, dir) > 0)
         normal = normal * (-1);
@@ -80,7 +87,7 @@ struct Scene {
     return false;
   }
 
-  Vec shade(const Surface &hit, Vec view, uint32_t seed) const {
+  Vec shade(const Surface &hit, Vec view, uint32_t seed, uint32_t sequence) const {
     const int mat = hit.mat;
     Vec n = hit.n, base = colors[mat];
     float roughness = .63f;
@@ -109,6 +116,12 @@ struct Scene {
       float y = tex[6].sample(hit.u, hit.v + dy)[0] -
                 tex[6].sample(hit.u, hit.v - dy)[0];
       n = unit(n + Vec{-2.15f * x, 2.15f * y, 0});
+    } else if (mat == 5 || mat == 6) {
+      roughness = .44f;
+    } else if (mat >= 14 && mat < 18) {
+      roughness = .58f;
+    } else if (mat > 18) {
+      roughness = .74f;
     } else if (mat == 18) {
       auto texel = linear(rgb(tex[3].sample(hit.u, hit.v)));
       float lum = dot(texel, {.2126f, .7152f, .0722f});
@@ -134,40 +147,42 @@ struct Scene {
     Vec tangent =
         unit(cross(n, std::abs(n.y) < .9f ? Vec{0, 1, 0} : Vec{1, 0, 0}));
     Vec bitangent = cross(n, tangent);
-    float a = 6.2831853f * random01(seed + 71),
-          r = std::sqrt(random01(seed + 123));
-    Vec ambient_dir = tangent * (r * std::cos(a)) +
-                      bitangent * (r * std::sin(a)) + n * std::sqrt(1 - r * r);
+    const auto &disk = hemisphere_samples();
+    const auto ao = disk[sequence & 255];
+    Vec ambient_dir = tangent * ao.x + bitangent * ao.y + n * ao.z;
     Surface blocker{};
-    bool occluded = trace(origin, ambient_dir, .065f, seed + 291, blocker);
-    Vec irradiance = Vec{.53f, .65f, .73f} * (occluded ? .065f : .23f);
+    bool occluded = trace(origin, ambient_dir, .065f, seed + 291, blocker, true);
+    Vec irradiance = Vec{.53f, .65f, .73f} * (occluded ? .095f : .29f);
     Vec highlight{};
     for (size_t i = 0; i < lights.size(); ++i) {
       const auto &light = lights[i];
-      Vec axial = unit(Vec{0, -.02f, 0} - light.pos);
-      Vec across = unit(cross(axial, {0, 1, 0}));
-      float rad = light.radius * std::sqrt(random01(seed + 1009 * i + 1));
-      float ang = 6.2831853f * random01(seed + 1009 * i + 2);
-      Vec to_light = light.pos + across * (rad * std::cos(ang)) +
-                     cross(axial, across) * (rad * std::sin(ang)) - hit.p;
+      const LightFrame &frame = light_frames()[i];
+      const auto point = disk[(sequence * (2*i + 3) + i * 59) & 255];
+      Vec to_light = light.pos + frame.u * point.x + frame.v * point.y - hit.p;
       float d = std::sqrt(dot(to_light, to_light));
       Vec l = to_light * (1 / d);
       float cosine = std::max(0.f, dot(n, l));
-      if (cosine <= 0 || trace(origin, l, d, seed + 239 * i + 1000, blocker))
+      if (cosine <= 0 || trace(origin, l, d, seed + 239 * i + 1000, blocker, true))
         continue;
       float intensity =
-          light.power * std::max(0.f, -dot(axial, l)) / (9.8696044f * d * d);
+          light.power * std::max(0.f, -dot(frame.target, l)) / (9.8696044f * d * d);
       irradiance = irradiance + light.color * (intensity * cosine);
       Vec half = unit(l + view);
-      float exponent = std::clamp(
-          2.f / std::pow(std::max(.18f, roughness), 4.f) - 2.f, 2.f, 650.f);
-      float spec = (mat == 1 || mat == 2)
-                       ? .022f
-                       : ((mat == 18 || mat >= 14) ? .004f : .010f);
-      highlight =
-          highlight +
-          light.color * (spec * intensity * cosine * (exponent + 2) * .125f *
-                         std::pow(std::max(0.f, dot(n, half)), exponent));
+      // GGX dielectric response of the studio's Principled materials. Account
+      // for grazing reflection on the hair mass and curved corneal surface.
+      float nh = std::max(0.f, dot(n, half));
+      float nv = std::max(.001f, dot(n, view));
+      float vh = std::max(0.f, dot(view, half));
+      float alpha = roughness * roughness;
+      float aa = alpha * alpha;
+      float q = nh * nh * (aa - 1.f) + 1.f;
+      float g = cosine * std::sqrt(nv * nv * (1 - aa) + aa) +
+                nv * std::sqrt(cosine * cosine * (1 - aa) + aa);
+      float specular = mat == 18 ? .006f : (mat >= 14 ? .009f : .0168f);
+      if (mat == 1 || mat == 2) specular = .024f;
+      float fresnel = specular + (1 - specular) * std::pow(1 - vh, 5.f);
+      float spec = aa * fresnel / std::max(1e-7f, 2 * g * q * q);
+      highlight = highlight + light.color * (intensity * cosine * spec);
     }
     Vec result = base * irradiance + highlight;
     if (painted) {
@@ -264,12 +279,13 @@ py::tuple render(const std::filesystem::path &library, Array<float> points,
       }
       scene.faces.push_back(face);
       scene.materials.push_back(m(i));
+      scene.has_cards |= m(i) == 18;
     }
     for (auto &v : scene.vertices)
       v.normal = unit(v.normal);
     scene.bvh = std::make_unique<esport::TriangleScene>(
         library, std::move(xyz), scene.faces,
-        std::vector<uint8_t>(scene.faces.size(), 1));
+        std::vector<uint8_t>(scene.faces.size(), 1), false);
     auto built = Clock::now();
     build_ms = std::chrono::duration<double>(built - start).count();
     Vec camera{camera_x, -.016f, .95f},
@@ -282,32 +298,54 @@ py::tuple render(const std::filesystem::path &library, Array<float> points,
         for (int x = 0; x < width; ++x) {
           int pixel = y * width + x;
           Vec sum{}, uvsum{};
-          int hits = 0;
+          int hits = 0, count = 0;
+          float mean = 0, scatter = 0;
+          int first_material = -2;
+          bool boundary = false;
+          const float sx = random01(hash(pixel)), sy = random01(hash(pixel + 2941));
           for (int s = 0; s < spp; ++s) {
             uint32_t seed =
                 hash(uint32_t(pixel) * 2654435761u + uint32_t(s) * 1013904223u);
-            float jx = (s + random01(seed)) / spp;
-            float jy =
-                std::fmod(s * .61803398875f + random01(hash(pixel)), 1.f);
+            // Both coordinates cover the pixel even if convergence is reached early.
+            float jx = std::fmod(sx + .754877666f * s, 1.f);
+            float jy = std::fmod(sy + .569840296f * s, 1.f);
             Vec origin = camera + right * ((x + jx - width * .5f) * scale) +
                          up * ((height * .5f - y - jy) * scale);
             Surface h{};
-            if (!scene.trace(origin, dir, 2, seed + 781, h))
-              continue;
-            ++hits;
-            sum = sum + scene.shade(h, dir * (-1), seed);
-            if (h.mat == 3 || h.mat == 4 || h.mat == 7 || h.mat == 8)
-              uvsum = uvsum + Vec{h.u, 1 - h.v, 1};
+            bool visible = scene.trace(origin, dir, 2, seed + 781, h);
+            int material = visible ? h.mat : -1;
+            if (s == 0) first_material = material;
+            boundary |= material != first_material;
+            float lum = 0;
+            if (visible) {
+              ++hits;
+              Vec radiance = scene.shade(h, dir * (-1), seed, hash(pixel) + s * 97u);
+              sum = sum + radiance;
+              lum = dot(radiance, {.2126f, .7152f, .0722f});
+              if (h.mat == 3 || h.mat == 4 || h.mat == 7 || h.mat == 8)
+                uvsum = uvsum + Vec{h.u, 1 - h.v, 1};
+            }
+            ++count;
+            float delta = lum - mean;
+            mean += delta / count;
+            scatter += delta * (lum - mean);
+            // Continue to full coverage for subpixel features, transparent cards
+            // and mixed materials. Flat, consistently lit fabric needs fewer rays.
+            float tolerance = .0012f + .040f * mean;
+            bool fine_detail = material == 1 || material == 2 || material >= 9;
+            if ((count % 4) == 0 && (!fine_detail || count >= 8) && !boundary && material != 18 &&
+                scatter < count * (count - 1) * tolerance * tolerance)
+              break;
           }
           Vec c = sum * (hits ? 1.f / hits : 0.f);
           rgba[pixel * 4] = c.x;
           rgba[pixel * 4 + 1] = c.y;
           rgba[pixel * 4 + 2] = c.z;
-          rgba[pixel * 4 + 3] = float(hits) / spp;
+          rgba[pixel * 4 + 3] = float(hits) / count;
           float uvvals[] = {uvsum.x, uvsum.y, uvsum.z};
           for (int k = 0; k < 3; ++k)
             coords[pixel * 3 + k] =
-                uint16_t(std::round(65535 * sat(uvvals[k] / spp)));
+                uint16_t(std::round(65535 * sat(uvvals[k] / count)));
         }
     };
     std::vector<std::jthread> pool;
@@ -320,7 +358,9 @@ py::tuple render(const std::filesystem::path &library, Array<float> points,
   return py::make_tuple(out, uv, build_ms, render_ms);
 }
 void bind_shape(py::module_ &);
+void bind_collar(py::module_ &);
 PYBIND11_MODULE(_portrait_native, module) {
   bind_shape(module);
+  bind_collar(module);
   module.def("render", &render);
 }
