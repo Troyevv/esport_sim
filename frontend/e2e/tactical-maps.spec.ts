@@ -134,6 +134,10 @@ if (process.env.ESPORT_TACTICAL_MAPS)
         await expect.poll(async () => (await state()).running).toBe(false);
         const paused = await state();
         const radar = page.getByTestId("radar");
+        const viewport = page.locator(".mx-radar-viewport").filter({ has: radar });
+        const radarBox = await radar.boundingBox();
+        const viewportBox = await viewport.boundingBox();
+        expect(Math.abs(radarBox!.height - viewportBox!.height)).toBeLessThanOrEqual(2);
         await radar.screenshot({ path: join(output, map.id + "-2d.png") });
         await page.evaluate(() => {
           performance.clearResourceTimings();

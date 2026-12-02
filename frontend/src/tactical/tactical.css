@@ -66,8 +66,16 @@
   justify-content: space-between;
   gap: 8px;
 }
-.mx-radar-viewport:has(.tactical-view) {
+.mx-radar-viewport {
   position: relative;
+}
+.mx-radar-viewport > .sim-radar {
+  position: absolute;
+  inset: 0;
+}
+.mx-radar-viewport > .sim-radar > .sim-radar-viewport {
+  width: 100%;
+  height: 100%;
 }
 .mx-radar-top .tactical-mode {
   width: auto;
