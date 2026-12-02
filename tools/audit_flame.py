@@ -80,7 +80,7 @@ def audit(pack, folder, only_logos):
                 )
             )
     with (folder / "badges.csv").open("w", encoding="utf-8-sig", newline="") as out:
-        writer = csv.writer(out)
+        writer = csv.writer(out, lineterminator="\n")
         writer.writerow(
             (
                 "group",
