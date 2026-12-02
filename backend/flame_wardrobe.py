@@ -12,6 +12,7 @@ from . import club_art
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "backend/data"
 TEMPLATES = json.loads((DATA / "kit-templates.json").read_bytes())
+BADGE_SURFACES = json.loads((DATA / "badge-surfaces.json").read_bytes())
 NEUTRAL = {"primary": "#535d65", "accent": "#909a9d", "pattern": "plain"}
 PUBLIC = ROOT / "frontend/public"
 if not PUBLIC.exists():
@@ -162,6 +163,11 @@ def club_specs(pack, badges, personal):
             design=design,
             custom=bool(own or org.get("kit") or senior.get("kit")),
             emblem=emblem,
+            surface=BADGE_SURFACES.get(t["name"])
+            if mark.get("license", "").startswith(
+                ("PD-textlogo", "CC BY", "Условия Team Spirit")
+            )
+            else None,
             art=art if art and art.get("source") else None,
             badgeLicense=(badge or parent or {}).get("license")
             if isinstance(badge or parent, dict)
@@ -182,7 +188,7 @@ def template_image(design):
     return Image.open(io.BytesIO(svg_to_bytes(svg_string=svg))).convert("RGBA")
 
 
-def compose(plate, design, logo, texture, rig):
+def compose(plate, design, logo, texture, rig, surface=None):
     """Sample a registered garment on the visible surface; hair occludes cloth."""
     import cv2
     import numpy as np
@@ -243,6 +249,16 @@ def compose(plate, design, logo, texture, rig):
             badge = badge.crop(box)
             badge.thumbnail((51, 49), Image.Resampling.LANCZOS)
             patch = Image.new("RGBA", textile.size)
+            if surface:
+                patch.paste(
+                    surface,
+                    (
+                        326 - badge.width // 2 - 3,
+                        385 - badge.height // 2 - 3,
+                        326 + (badge.width + 1) // 2 + 3,
+                        385 + (badge.height + 1) // 2 + 3,
+                    ),
+                )
             patch.alpha_composite(
                 badge, (326 - badge.width // 2, 385 - badge.height // 2)
             )

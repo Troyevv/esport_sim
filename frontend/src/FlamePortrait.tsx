@@ -29,7 +29,8 @@ export function FlamePortrait({head, name, kit, staff, fit}: {head:string;name:s
       try {
         const request=new URL(url);
         const box=ref.current?.firstElementChild?.getBoundingClientRect();
-        if(box && Math.max(box.width,box.height)>=80)request.searchParams.set("focus","true");
+        const profile=ref.current?.closest(".pf-heading, .kit-preview, .kit-comparison, .club-profile-hero, .ap-portrait-stage, .staff-profile");
+        if(profile || box && Math.max(box.width,box.height)>=80)request.searchParams.set("focus","true");
         const response = await fetch(request,{method:"HEAD",signal:controller.signal,credentials:"include"});
         if (response.status===202) {
           timer=setTimeout(load,Number(response.headers.get("Retry-After") || 3)*1000);

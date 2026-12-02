@@ -189,7 +189,7 @@ class FlameLibrary:
         self.stop.set()
         self.wake.set()
         if self.worker:
-            self.worker.join(timeout=190)
+            self.worker.join()
 
     def run(self):
         from .flame.render import render, recipe, blender_path
@@ -222,7 +222,12 @@ class FlameLibrary:
                                 "identity-" + wardrobe.signature([VERSION, person])
                             )
                             info = render(
-                                tmp, spec, cut, json.loads(fit), shared=shared
+                                tmp,
+                                spec,
+                                cut,
+                                json.loads(fit),
+                                shared=shared,
+                                cancel=self.stop,
                             )
                             ready = tmp / "plate"
                             ready.mkdir()
@@ -235,6 +240,10 @@ class FlameLibrary:
                         "UPDATE flame_work SET priority=99,error=NULL WHERE id=?",
                         (key,),
                     )
+                except InterruptedError:
+                    if self.stop.is_set():
+                        return  # Keep the incomplete job queued for the next run.
+                    raise
                 except Exception as exc:
                     LOG.exception("FLAME plate %s", key)
                     db.execute(
@@ -341,6 +350,7 @@ class FlameLibrary:
                         else None,
                         texture,
                         rig,
+                        club.get("surface"),
                     )
                     # Atomic alongside the final file, including simultaneous browser requests.
                     with tempfile.NamedTemporaryFile(dir=plate, delete=False) as f:

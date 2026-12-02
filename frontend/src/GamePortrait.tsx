@@ -1,3 +1,4 @@
+import badgeSurfaces from "../../backend/data/badge-surfaces.json";
 import templates from "../../backend/data/kit-templates.json";
 import { FlamePortrait, type Fit } from "./FlamePortrait";
 import { useId, useRef, useEffect, useState } from "react";
@@ -45,11 +46,9 @@ export type ClubKit = {
 };
 export function badgeSurface(name: string, license?: string | null) {
   if (license === "Условия Team Spirit") return "#000";
-  if (
-    license === "PD-textlogo" &&
-    ["ENVY", "100 Thieves", "MIBR Academy"].includes(name)
-  )
-    return "#dae0de";
+  if (license === "PD-textlogo" || license?.startsWith("CC BY")) {
+    return (badgeSurfaces as Record<string,string>)[name];
+  }
   return undefined;
 }
 export const neutralKit: KitDesign = {

@@ -4,6 +4,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 from PIL import Image
 
@@ -56,7 +57,9 @@ def blender_path():
     )
 
 
-def render(out, spec, cut, fit=None, width=WIDTH, samples=SAMPLES, shared=None):
+def render(
+    out, spec, cut, fit=None, width=WIDTH, samples=SAMPLES, shared=None, cancel=None
+):
     executable = blender_path()
     if not executable:
         raise RuntimeError("Установите Blender 4.3 или задайте ESPORT_SIM_BLENDER")
@@ -64,34 +67,49 @@ def render(out, spec, cut, fit=None, width=WIDTH, samples=SAMPLES, shared=None):
     anatomy = shared / "geometry.npz" if shared is not None else None
     meta = prepare(out, spec["key"], spec["age"], spec["sex"], cut, spec, anatomy)
 
-    result = subprocess.run(
-        [
-            executable,
-            "-b",
-            "--factory-startup",
-            "-t",
-            "4",
-            "--python-exit-code",
-            "1",
-            "-P",
-            str(ROOT / "cycles.py"),
-            "--",
-            str(out),
-            str(out),
-            "planes",
-            str(width),
-            str(samples),
-        ],
+    command = [
+        executable,
+        "-b",
+        "--factory-startup",
+        "-t",
+        "4",
+        "--python-exit-code",
+        "1",
+        "-P",
+        str(ROOT / "cycles.py"),
+        "--",
+        str(out),
+        str(out),
+        "planes",
+        str(width),
+        str(samples),
+    ]
+    if cancel is not None and cancel.is_set():
+        raise InterruptedError("Studio shutdown")
+    with subprocess.Popen(
+        command,
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
         errors="replace",
-        timeout=180,
         env={**os.environ, "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "4"},
-    )
-    if result.returncode:
-        raise RuntimeError(result.stdout[-1600:])
+    ) as process:
+        deadline = time.monotonic() + 180
+        while True:
+            try:
+                output, _ = process.communicate(timeout=0.25)
+                break
+            except subprocess.TimeoutExpired:
+                stopping = cancel is not None and cancel.is_set()
+                if stopping or time.monotonic() > deadline:
+                    process.kill()
+                    process.communicate()
+                    if stopping:
+                        raise InterruptedError("Studio shutdown")
+                    raise TimeoutError("Blender timed out after 180s")
+        if process.returncode:
+            raise RuntimeError(output[-1600:])
     import cv2
 
     uv = np.load(out / "uv.npy", allow_pickle=False)

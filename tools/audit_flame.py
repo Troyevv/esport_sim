@@ -5,7 +5,7 @@ import csv
 import json
 import sqlite3
 import tempfile
-from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
@@ -29,6 +29,15 @@ def contact(rows, folder, prefix, size, background):
                 with Image.open(image) as f:
                     icon = f.convert("RGBA")
                     icon.thumbnail((width - 4, height))
+                    if (
+                        prefix.startswith("badges-")
+                        and label in wardrobe.BADGE_SURFACES
+                    ):
+                        mounted = Image.new(
+                            "RGBA", icon.size, wardrobe.BADGE_SURFACES[label]
+                        )
+                        mounted.alpha_composite(icon)
+                        icon = mounted
                     sheet.paste(
                         icon,
                         (
@@ -46,7 +55,7 @@ def contact(rows, folder, prefix, size, background):
         sheet.save(folder / f"{prefix}-{start // page + 1:02}.webp", quality=84)
 
 
-def audit(pack, folder, only_logos):
+def audit(pack, folder, only_logos, workers=1):
     folder.mkdir(exist_ok=True, parents=True)
     brands, images = wardrobe.club_specs(pack, {}, None)
     logos = []
@@ -109,66 +118,67 @@ def audit(pack, folder, only_logos):
             clubs[pid] = r["team"]
     frames = folder / "frames"
     frames.mkdir(exist_ok=True)
-    portraits = []
-    heads = []
-    for group in ("players", "staff"):
-        for pid, row in sorted(pack[group].items()):
-            key = wardrobe.signature(pid)
-            person = frames / (key + ".webp")
-            metrics = frames / (key + ".json")
-            if not (person.is_file() and metrics.is_file()):
-                staff = group == "staff"
-                seed = appearance(pid, row, date.fromisoformat(pack["asOf"]), staff)
-                club = (
-                    brands.get(row.get("team") if staff else clubs.get(pid))
-                    if row.get("contract") != "free"
+
+    def frame(entry):
+        group, pid, row = entry
+        key = wardrobe.signature(pid)
+        person = frames / (key + ".webp")
+        metrics = frames / (key + ".json")
+        if not (person.is_file() and metrics.is_file()):
+            staff = group == "staff"
+            seed = appearance(pid, row, date.fromisoformat(pack["asOf"]), staff)
+            club = (
+                brands.get(row.get("team") if staff else clubs.get(pid))
+                if row.get("contract") != "free"
+                else None
+            )
+            design = club["design"] if club else wardrobe.NEUTRAL
+            art = club and club["art"]
+            rig = (art or {}).get("rig", {})
+            cut = (
+                "jacket"
+                if staff
+                else rig.get("cut") or wardrobe.TEMPLATES[design["pattern"]]["cut"]
+            )
+            with tempfile.TemporaryDirectory() as tmp:
+                plate = Path(tmp)
+                info = render(
+                    plate,
+                    recipe(*seed),
+                    cut if cut in ("polo", "v", "jacket") else "crew",
+                    width=144,
+                    samples=8,
+                )
+                (plate / "info.json").write_text(json.dumps(info))
+                kit = (
+                    (
+                        wardrobe.PUBLIC / "portraits/kits" / (club["id"] + ".webp")
+                    ).read_bytes()
+                    if art
                     else None
                 )
-                design = club["design"] if club else wardrobe.NEUTRAL
-                art = club and club["art"]
-                rig = (art or {}).get("rig", {})
-                cut = (
-                    "jacket"
-                    if staff
-                    else rig.get("cut") or wardrobe.TEMPLATES[design["pattern"]]["cut"]
+                img = wardrobe.compose(
+                    plate,
+                    design,
+                    images.get(club["emblem"])
+                    if club and club.get("badgeLicense") != "Условия Team Spirit"
+                    else None,
+                    kit,
+                    rig,
+                    club.get("surface") if club else None,
                 )
-                with tempfile.TemporaryDirectory() as tmp:
-                    plate = Path(tmp)
-                    info = render(
-                        plate,
-                        recipe(*seed),
-                        cut if cut in ("polo", "v", "jacket") else "crew",
-                        width=144,
-                        samples=8,
-                    )
-                    (plate / "info.json").write_text(json.dumps(info))
-                    kit = (
-                        (
-                            wardrobe.PUBLIC / "portraits/kits" / (club["id"] + ".webp")
-                        ).read_bytes()
-                        if art
-                        else None
-                    )
-                    img = wardrobe.compose(
-                        plate,
-                        design,
-                        images.get(club["emblem"]) if club else None,
-                        kit,
-                        rig,
-                    )
-                    img.save(person, quality=87)
-                    metrics.write_text(json.dumps(info))
-            portraits.append((row["name"], person))
-            heads.append(json.loads(metrics.read_text())["head"])
-            if len(portraits) % 80 == 0:
-                contact(
-                    portraits[-80:],
-                    folder,
-                    f"people-page-{len(portraits) // 80:02}",
-                    (105, 131),
-                    "#17242b",
-                )
-                print(len(portraits), flush=True)
+                img.save(person, quality=87)
+                metrics.write_text(json.dumps(info))
+        return (row["name"], person), json.loads(metrics.read_text())["head"]
+
+    entries = [
+        (group, pid, row)
+        for group in ("players", "staff")
+        for pid, row in sorted(pack[group].items())
+    ]
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        result = list(pool.map(frame, entries))
+    portraits, heads = zip(*result)
     contact(portraits, folder, "people", (105, 131), "#17242b")
     assert len(set(heads)) == len(heads)
     print("Unique neutral meshes:", len(set(heads)), flush=True)
@@ -179,6 +189,12 @@ if __name__ == "__main__":
     p.add_argument("--db", required=True, type=Path)
     p.add_argument("--out", required=True, type=Path)
     p.add_argument("--logos-only", action="store_true")
+    p.add_argument("--workers", type=int, choices=range(1, 5), default=1)
     args = p.parse_args()
     with sqlite3.connect(f"{args.db.resolve().as_uri()}?mode=ro", uri=True) as db:
-        audit(database.get(db, database.STAFF_RELEASE, 1), args.out, args.logos_only)
+        audit(
+            database.get(db, database.STAFF_RELEASE, 1),
+            args.out,
+            args.logos_only,
+            args.workers,
+        )

@@ -1,48 +1,49 @@
-"""Install the official Blender 4.3.2 into the CI runner's temporary directory."""
+"""Install Blender 4.3.2 from an upstream binary mirror and expose it to CI."""
 
 import hashlib
 import os
 import subprocess
 import sys
 import tarfile
-import urllib.request
+import zipfile
 from pathlib import Path
+from tools.windows_blender import fetch_release
 
 
 def main():
     directory = Path(os.environ["RUNNER_TEMP"]) / "esport-blender"
     directory.mkdir(exist_ok=True)
-    release = "https://download.blender.org/release/Blender4.3/"
     windows = sys.platform == "win32"
-    filename = "blender-4.3.2-" + ("windows-x64.msi" if windows else "linux-x64.tar.xz")
+    filename = "blender-4.3.2-" + ("windows-x64.zip" if windows else "linux-x64.tar.xz")
+    hashes = directory / "blender-4.3.2.sha256"
+    fetch_release(hashes.name, hashes)
+    expected = next(
+        parts[0]
+        for line in hashes.read_text().splitlines()
+        if (parts := line.split()) and parts[-1].lstrip("*") == filename
+    )
+    archive = directory / filename
+    fetch_release(filename, archive, expected)
     if windows:
-        from tools.windows_blender import portable
-
-        exe = portable(directory)
+        # The portable ZIP preserves the complete official renderer layout.
+        with zipfile.ZipFile(archive) as z:
+            z.extractall(directory)
     else:
-        with urllib.request.urlopen(
-            release + "blender-4.3.2.sha256", timeout=60
-        ) as response:
-            entries = [
-                line.split()
-                for line in response.read().decode().splitlines()
-                if line.strip()
-            ]
-        expected = next(
-            check for check, name in entries if name.lstrip("*") == filename
-        )
-        archive = directory / filename
-        urllib.request.urlretrieve(release + filename, archive)
-        with archive.open("rb") as f:
-            if hashlib.file_digest(f, "sha256").hexdigest() != expected:
-                raise RuntimeError("Blender archive checksum mismatch")
         with tarfile.open(archive) as tar:
             tar.extractall(directory, filter="data")
-        exe = next(p for p in directory.rglob("blender") if p.is_file())
+    exe = next(
+        p
+        for p in directory.rglob("blender.exe" if windows else "blender")
+        if p.is_file()
+    )
     subprocess.run([str(exe), "--version"], check=True)
     with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as f:
         f.write(f"ESPORT_SIM_BLENDER={exe}\n")
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as exc:
+        print(f"::error::{type(exc).__name__}: {exc}", flush=True)
+        raise

@@ -2,7 +2,7 @@ import { openLab } from "./openLab";
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { resolve } from "node:path";
+
 
 test("Ноябрьский срез, доступный флаг и клубная форма", async ({
   page,
@@ -118,7 +118,7 @@ test("Одна внешность в двух командах и у свобо�
   const pids = roster.players.slice(0, 2);
   const heads = pids.map((pid, i) => {
     const bytes = readFileSync(
-      resolve(__dirname, "fixtures/portraits/model-" + (i ? "b" : "a") + ".png"),
+      new URL("./fixtures/portraits/model-" + (i ? "b" : "a") + ".png",import.meta.url),
     );
     const image = "data:image/png;base64," + bytes.toString("base64");
     Object.assign(pack.players[pid], {
@@ -244,7 +244,7 @@ test("Однокнопочный импорт сохраняет уже подг
     await page.request.get("/api/database/austin-registration/1")
   ).json();
   const [pid, r] = Object.entries(p.players)[0] as [string, any];
-  const bytes = readFileSync(resolve(__dirname, "fixtures/portraits/model-a.png"));
+  const bytes = readFileSync(new URL("./fixtures/portraits/model-a.png",import.meta.url));
   r.appearance = {
     image: "data:image/png;base64," + bytes.toString("base64"),
     author: "EsportSim",
