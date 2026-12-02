@@ -451,6 +451,7 @@ def prepare(
     native=False,
     textures=None,
     geometry=None,
+    legacy_identity=None,
 ):
     out.mkdir(parents=True, exist_ok=True)
     l = look(key, age, sex)
@@ -470,7 +471,11 @@ def prepare(
         with np.load(anatomy, allow_pickle=False) as stored:
             base, beta, v = (stored[k] for k in ("base", "beta", "posed"))
     else:
-        if native and spec is not None and "camera_x" in l:
+        if legacy_identity is not None:
+            # Recover exact fingerprints for an archived recipe even if the player
+            # moved only the SQLite save and left the original disk cache behind.
+            base, beta = legacy_identity
+        elif native and spec is not None and "camera_x" in l:
             from backend import _portrait_native
 
             beta = np.asarray(spec["beta"], dtype=float)
@@ -486,7 +491,7 @@ def prepare(
             base, beta = identity(
                 key, age, sex, spec["beta"] if spec else None, revision
             )
-        v = portrait_expression(base, key, native=native)
+        v = portrait_expression(base, key, native=native and legacy_identity is None)
         if anatomy is not None:
             np.savez_compressed(
                 out / "geometry.npz",

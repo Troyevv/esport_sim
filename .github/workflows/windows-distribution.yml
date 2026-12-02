@@ -11,6 +11,9 @@ on:
     paths:
       - 'backend/flame*/**'
       - 'backend/flame*.py'
+      - 'native/portrait/**'
+      - 'native/rays*'
+      - 'native/CMakeLists.txt'
       - 'tools/*windows*.py'
       - 'tools/windows-smoke/**'
   workflow_dispatch:

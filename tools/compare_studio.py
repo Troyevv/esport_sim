@@ -21,6 +21,8 @@ def generate(folder, cases, cycles=False, selected=None, fixed_threads=None):
     from backend import flame_wardrobe as wardrobe
 
     if not cycles:
+        from backend.flame.anatomy import identity
+        from backend.flame.render import camera_from_mesh
         from backend.flame.worker import thread_budget
 
     for i in range(len(cases)) if selected is None else selected:
@@ -35,8 +37,12 @@ def generate(folder, cases, cycles=False, selected=None, fixed_threads=None):
             workers = 4 if cycles else fixed_threads or thread_budget()
             start = perf_counter()
             spec = recipe(*case["seed"])
-            # Reopen the original A recipe so both renderers share the same camera.
-            spec["look"].pop("camera_x", None)
+            if not cycles:
+                # Exercise native geometry at the exact camera angle of the reference.
+                base, _ = identity(
+                    *case["seed"], spec["beta"], spec["anatomy_revision"]
+                )
+                spec["look"]["camera_x"] = camera_from_mesh(base)
             plate_start = perf_counter()
             opts = {} if cycles else {"workers": workers}
             info = render(plate, spec, case["cut"], shared=root / "identity", **opts)

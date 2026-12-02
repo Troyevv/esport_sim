@@ -76,6 +76,7 @@ def render(
     cv2.setNumThreads(workers)
     spec = {**spec, "look": {**spec["look"], "fit": fit or {}}}
     anatomy = shared / "geometry.npz" if shared is not None else None
+    legacy_identity = None
     if "camera_x" not in spec["look"]:
         if anatomy is not None and anatomy.is_file():
             with np.load(anatomy, allow_pickle=False) as stored:
@@ -85,14 +86,14 @@ def render(
                     else camera_from_mesh(stored["base"])
                 )
         else:
-            mesh, _ = identity(
+            legacy_identity = identity(
                 spec["key"],
                 spec["age"],
                 spec["sex"],
                 spec["beta"],
                 spec.get("anatomy_revision", 1),
             )
-            spec["look"]["camera_x"] = camera_from_mesh(mesh)
+            spec["look"]["camera_x"] = camera_from_mesh(legacy_identity[0])
     images, geometry = {}, {}
     meta = prepare(
         out,
@@ -105,6 +106,7 @@ def render(
         native=True,
         textures=images,
         geometry=geometry,
+        legacy_identity=legacy_identity,
     )
     if cancel is not None and cancel.is_set():
         raise InterruptedError("Studio shutdown")

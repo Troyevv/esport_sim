@@ -48,6 +48,16 @@ def test_snapshot_recipe_recut_and_thread_determinism(tmp_path):
     encoded = json.dumps(original, sort_keys=True)
     base, beta = identity(*person, saved_beta=original["beta"])
     posed = portrait_expression(base, person[0])
+    recovered = render(
+        tmp_path / "no-previous-cache",
+        original,
+        "polo",
+        width=128,
+        samples=8,
+        workers=2,
+    )
+    assert recovered["head"] == hashlib.sha256(base.tobytes()).hexdigest()
+    assert recovered["posed"] == hashlib.sha256(posed.tobytes()).hexdigest()
     identity_dir = tmp_path / "old-geometry"
     identity_dir.mkdir()
     np.savez_compressed(
