@@ -110,18 +110,19 @@ def lineup(domain, rid, map_id, club, side=None):
     return rows, 0.12 * (calling - 50) + 0.035 * chemistry
 
 
-def round_tables(lineups):
+def round_tables(rows):
     # Normal engagement weights and the order of succession stay fixed throughout a half.
     tables = []
-    for row, _ in lineups:
+    for row in rows:
         callers = sorted(range(len(row)), key=lambda i: row[i]["commandRank"]) if "commandRank" in row[0] else ()
         tables.append((callers, {}))
     return tables
 
 
-def choose(rng, alive, players, opening, cached):
-    if opening:
-        return rng.choices(alive, [players[i]["weight"] * players[i]["openingWeight"] for i in alive])[0]
+def choose(rng, alive, players, opening=False, cached=None):
+    if opening or cached is None:
+        weights = [players[i]["weight"] * (players[i]["openingWeight"] if opening else 1) for i in alive]
+        return rng.choices(alive, weights)[0]
     group = tuple(alive)
     weights = cached.get(group)
     if weights is None:
@@ -161,7 +162,9 @@ def buy_for_team(rng, row, cash, saved, stats, pistol, attacking, strain):
     return strength, max(dict.fromkeys(purchases), key=purchases.count)
 
 
-def resolve_round(rng, powers, players, cash, stats, tables):
+def resolve_round(rng, powers, players, cash, stats, tables=None):
+    if tables is None:
+        tables = round_tables(players)
     # An objective can settle a late round while players on both sides survive.
     objective_at = rng.randint(4, 8) if rng.random() < 0.36 else 10
     alive = [list(range(5)), list(range(5))]
@@ -285,7 +288,7 @@ def play_map(game, map_id, first_attack, seed, strain=None):
     lineups = {first: side_lineups(first)}
     if any("rosterPlan" in domain["teams"][team] for team in teams):
         lineups[1 - first] = side_lineups(1 - first)
-    tables = {attack: round_tables(pair) for attack, pair in lineups.items()}
+    tables = {attack: round_tables(row for row, _ in pair) for attack, pair in lineups.items()}
     players, teamwork = zip(*lineups[first])
     players = [[dict(p) for p in row] for row in players]
     previous_attack = first
