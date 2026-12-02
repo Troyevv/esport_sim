@@ -13,6 +13,8 @@ import TacticalView, { type TacticalProps } from "./TacticalView";
 import { Icon } from "../approved/Shared";
 import "./audit.css";
 
+import { parseEpisode } from "./parseEpisode";
+
 const Radar = lazy(() => import("../Radar"));
 const clock = (ticks: number) =>
   Math.floor(ticks / 600) +
@@ -43,6 +45,8 @@ export default function Audit({
   const [speed, rate] = useState(1),
     [mode, choose] = useState("tactical"),
     [error, setError] = useState("");
+  const [mapUnavailable, setMapUnavailable] = useState(false);
+  const loadId = useRef(0);
   const [audit, setAudit] = useState(false),
     [names, setNames] = useState(true),
     [effects, setEffects] = useState(true);
@@ -58,12 +62,14 @@ export default function Audit({
     () =>
       record &&
       ({
-        world: radars
-          ? {
-              ...record.world,
-              map: { ...record.world.map, embeddedRadar: radars },
-            }
-          : record.world,
+        world: {
+          ...record.world,
+          map: {
+            ...record.world.map,
+            radar: `/api/maps/${clip!.map}/${clip!.build}/radar.png`,
+            embeddedRadar: radars,
+          },
+        },
         context: "offline",
         running,
         speed,
@@ -71,7 +77,7 @@ export default function Audit({
         revision: index,
         hasSave: false,
       } satisfies Frame),
-    [record, index, running, speed, radars],
+    [clip, record, index, running, speed, radars],
   );
   // One wall-clock origin per play/speed change. A late browser paint can skip
   // confirmed frames without slowing the recorded match or inventing positions.
@@ -148,36 +154,24 @@ export default function Audit({
   }, [clip]);
   async function load(file?: File) {
     if (!file) return;
+    const id = ++loadId.current;
     try {
-      const data: Clip = JSON.parse(await file.text());
-      if (
-        !["esport-tactical-review.1", "esport-tactical-episode.1"].includes(
-          data.format,
-        ) ||
-        !data.frames?.length ||
-        !data.frames.every(
-          (r, i) =>
-            r.world.map.id === data.map &&
-            r.world.map.version === data.build &&
-            r.world.match &&
-            Array.isArray(r.world.agents) &&
-            (!i || r.world.tick > data.frames[i - 1].world.tick),
-        )
-      )
-        throw new Error();
-      for (const row of data.frames) {
-        if (!/^de_[a-z0-9]+$/.test(data.map)) throw new Error();
-        row.world.map.radar = "/api/maps/" + data.map + "/radar.png";
-        delete row.world.map.embeddedRadar;
-      }
+      const data = parseEpisode(await file.text());
+      if (id !== loadId.current) return;
+      setMapUnavailable(false);
       jump(0);
       setAudit(false);
       select("");
       choose("tactical");
       setError("");
       setClip(data);
-    } catch {
-      setError("Не удалось прочитать запись матча.");
+    } catch (reason) {
+      if (id === loadId.current)
+        setError(
+          reason instanceof Error
+            ? reason.message
+            : "Не удалось прочитать запись матча.",
+        );
     }
   }
   const m = frame?.world.match;
@@ -220,6 +214,7 @@ export default function Audit({
                 aria-label="Визуализация записи"
                 value={mode}
                 onChange={(e) => {
+                  setMapUnavailable(false);
                   choose(e.target.value);
                   setError("");
                 }}
@@ -230,9 +225,14 @@ export default function Audit({
               <div ref={setToolbar} />
             </header>
             <div className="episode-map">
-              {mode === "tactical" ? (
+              {mapUnavailable ? (
+                <p role="status">
+                  Карта {clip.map} сборки {clip.build} недоступна. Счёт, события
+                  и шкала записи доступны.
+                </p>
+              ) : mode === "tactical" ? (
                 <TacticalView
-                  key={frame.world.map.id}
+                  key={clip.map + "/" + clip.build}
                   frame={frame}
                   playback={playback}
                   selected={actor?.id ?? null}
@@ -244,7 +244,7 @@ export default function Audit({
                   onFailure={() => {
                     choose("radar");
                     setError(
-                      "Пакет 2.5D или WebGL недоступен. Открыт радар 2D.",
+                      "2.5D недоступен. Используется радар той же сборки, если он установлен.",
                     );
                   }}
                   audit={
@@ -256,6 +256,11 @@ export default function Audit({
               ) : (
                 <Suspense fallback="Загрузка радара…">
                   <Radar
+                    key={clip.map + "/" + clip.build}
+                    onFailure={() => {
+                      setMapUnavailable(true);
+                      setError("");
+                    }}
                     frame={frame}
                     playback={playback}
                     connected

@@ -725,7 +725,7 @@ export default function MatchCenter({
           value={tab}
           onChange={(v) => setTab(v as typeof tab)}
         />
-        <select
+        {world.observerClub ? <span>Обзор клуба · {world.view}</span> : <select
           aria-label="Режим обзора"
           value={world.view}
           onChange={(e) => {
@@ -736,7 +736,7 @@ export default function MatchCenter({
           <option value="full">Полная карта · анализ</option>
           <option value="T">Видимость T</option>
           <option value="CT">Видимость CT</option>
-        </select>
+        </select>}
       </div>
       <div className="mx-arena" hidden={tab !== "Радар"}>
         {roster(coach)}

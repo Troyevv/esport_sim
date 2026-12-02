@@ -40,6 +40,7 @@ export interface Agent extends Point {
   status: string;
 }
 interface Props {
+  onFailure?: () => void;
   controlsHost?:HTMLElement|null;
   showNames?:boolean;
   showGrenades?:boolean;
@@ -594,7 +595,9 @@ export default function Radar(input: Props) {
         return;
       }
       element.appendChild(app.canvas);
-      const scene = setupScene(app, element, latest.current, setZoom, () => setError(true));
+      const scene = setupScene(app, element, latest.current, setZoom, () => {
+        if (!stopped) { setError(true); latest.current.onFailure?.(); }
+      });
       api.current = scene;
       observer = new ResizeObserver(scene.resize);
       observer.observe(element);
@@ -603,6 +606,7 @@ export default function Radar(input: Props) {
     }
     mount(host).catch((reason: unknown) => {
       if (!stopped) {
+        latest.current.onFailure?.();
         console.error("Не удалось отобразить радар", reason);
         setError(true);
       }

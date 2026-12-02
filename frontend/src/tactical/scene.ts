@@ -65,6 +65,7 @@ export async function createScene(
   if (!ctx) {
     freeTerrain();
     renderer.dispose();
+    renderer.forceContextLoss();
     throw new Error("Нет контекста подписей");
   }
   const canvas = renderer.domElement;
@@ -97,6 +98,7 @@ export async function createScene(
   const cachedMap = new TerrainPass();
   const actors = new Players();
   scene.add(actors.root);
+  const controlsRoot = canvas.getRootNode();
   const controls = new OrbitControls(camera, canvas);
   let tilt = THREE.MathUtils.degToRad(latest.current.incline);
   controls.enableDamping = true;
@@ -151,6 +153,7 @@ export async function createScene(
     invalidate();
   }
   function resize() {
+    if (disposed) return;
     width = Math.max(1, host.clientWidth);
     height = Math.max(1, host.clientHeight);
     dpr = Math.min(devicePixelRatio || 1, mobile ? 1.35 : 2);
@@ -474,8 +477,47 @@ export async function createScene(
   canvas.addEventListener("pointerup", pointerUp);
   canvas.addEventListener("webglcontextlost", lost);
   document.addEventListener("visibilitychange", invalidate);
-  reset();
-  resize();
+  function destroy() {
+    if (disposed) return;
+    disposed = true;
+    cancelAnimationFrame(raf);
+    controls.removeEventListener("change", invalidate);
+    // r180 binds these on the root at connect/key-down time. dispose() looks
+    // up the root again and can also miss keyup if Ctrl is still held.
+    const keys = controls as OrbitControls & {
+      _interceptControlDown: EventListener;
+      _interceptControlUp: EventListener;
+    };
+    controlsRoot.removeEventListener(
+      "keydown",
+      keys._interceptControlDown,
+      true,
+    );
+    controlsRoot.removeEventListener("keyup", keys._interceptControlUp, true);
+    controls.dispose();
+    resizeObserver.disconnect();
+    visibility.disconnect();
+    host.removeEventListener("keydown", key);
+    canvas.removeEventListener("pointerdown", pointerDown);
+    canvas.removeEventListener("pointerup", pointerUp);
+    canvas.removeEventListener("webglcontextlost", lost);
+    document.removeEventListener("visibilitychange", invalidate);
+    cachedMap.dispose();
+    actors.dispose();
+    freeTerrain();
+    sun.shadow.dispose();
+    renderer.dispose();
+    renderer.forceContextLoss();
+    canvas.remove();
+    hud.remove();
+  }
+  try {
+    reset();
+    resize();
+  } catch (error) {
+    destroy();
+    throw error;
+  }
   return {
     zoom,
     rotate,
@@ -484,25 +526,6 @@ export async function createScene(
       resize();
     },
     invalidate,
-    destroy() {
-      disposed = true;
-      cancelAnimationFrame(raf);
-      controls.dispose();
-      resizeObserver.disconnect();
-      visibility.disconnect();
-      host.removeEventListener("keydown", key);
-      canvas.removeEventListener("pointerdown", pointerDown);
-      canvas.removeEventListener("pointerup", pointerUp);
-      canvas.removeEventListener("webglcontextlost", lost);
-      document.removeEventListener("visibilitychange", invalidate);
-      cachedMap.dispose();
-      actors.dispose();
-      freeTerrain();
-      sun.shadow.dispose();
-      renderer.dispose();
-      renderer.forceContextLoss();
-      canvas.remove();
-      hud.remove();
-    },
+    destroy,
   };
 }

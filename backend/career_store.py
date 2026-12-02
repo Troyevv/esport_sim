@@ -476,6 +476,9 @@ class CareerStore:
                     running=False,
                     speed=1,
                 )
+                # Public archive identity follows the official fixture through saves and map changes.
+                game = state["world"]
+                game.get("series", game)["fixtureId"] = e["id"]
                 if "bestOf" in e:
                     staff.record(c, staff.booked(c, pack, e), e["date"])
                 if c["team"] not in e["teams"]:

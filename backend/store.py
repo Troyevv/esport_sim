@@ -286,6 +286,7 @@ class Store:
             self.paused_stamp = None
             world = state["world"]
             start = world["tick"]
+            start_round = world.get("round")
             samples = []
             ticks = state["speed"] * periods
             is_match = world["version"] == 2
@@ -333,6 +334,11 @@ class Store:
         if reusable:
             self.match_owner = (stamp, owner)
         self.published_state = (stamp, state)
+        # Native batches contain side-scoped visibility. Never backfill across a round
+        # boundary where club sides and the current set of observations can change.
+        if is_match and world["round"] != start_round:
+            self.motion.clear()
+            samples = []
         self.motion.append((state["context"], start, world["tick"], samples, state["speed"]))
         return True
 
@@ -371,7 +377,15 @@ class Store:
                 state["calendarProgress"] = dict(c["progress"], date=c["date"], runId=c["progress"].get("runId", state["context"]))
         model = match if state["world"]["version"] == 2 else engine
         game = self.portrait_world(state["world"],state["context"],c)
-        if game["version"] == 3:
+        club = None
+        if c and game["version"] == 2 and not game.get("series", {}).get("spectator"):
+            club = c["team"]
+            view = match_score.side_for(game, club)
+        if c and (fixture_id := game.get("series", game).get("fixtureId")):
+            state["fixtureId"] = fixture_id
+        if club is not None:
+            state["world"] = match.project(game, view, observer_club=club)
+        elif game["version"] == 3:
             state["world"] = dict(seed=game["seed"], tick=0, time=0, map=engine.MAP, view=view, agents=[], events=[])
         else:
             state["world"] = model.project(game, view)
@@ -402,7 +416,8 @@ class Store:
                     list(self.motion)[:-1]
                 ):
                     if (
-                        prior_context != context
+                        not batch
+                        or prior_context != context
                         or right != start
                         or prior_speed != speed
                     ):

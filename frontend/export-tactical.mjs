@@ -1,5 +1,6 @@
 // Create a local, self-contained interactive review; no server or Steam at playback.
 import { build } from "esbuild";
+import { parseEpisode } from "./src/tactical/parseEpisode.ts";
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,13 +12,7 @@ if (!output)
     "Usage: node frontend/export-tactical.mjs clip.json map-package-dir output.html",
   );
 const clip = await readFile(clipFile);
-const record = JSON.parse(clip);
-if (
-  !["esport-tactical-review.1", "esport-tactical-episode.1"].includes(
-    record.format,
-  )
-)
-  throw new Error("Несовместимая запись");
+const record = parseEpisode(clip.toString("utf8"));
 const entry = `
 import React from "react";
 import {createRoot} from "react-dom/client";

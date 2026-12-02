@@ -11,7 +11,7 @@ export function useEpisode(frame: Frame) {
   const world = frame.world;
   const scope = JSON.stringify([
     frame.context,
-    world.view,
+    world.observerClub ? ["club", world.observerClub] : world.view,
     world.map.id,
     world.map.version,
   ]);
@@ -33,6 +33,9 @@ export function useEpisode(frame: Frame) {
       build: Number(world.map.version),
       seed: world.seed,
       rules: world.match!.rules,
+      ...(frame.careerId && frame.fixtureId
+        ? { fixture: { careerId: frame.careerId, fixtureId: frame.fixtureId } }
+        : {}),
       frames: [{ world }],
     };
     refresh();

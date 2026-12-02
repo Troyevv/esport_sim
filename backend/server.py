@@ -493,6 +493,12 @@ def create_app(
             raise HTTPException(404,"Радар выбранного этажа отсутствует")
         return FileResponse(path, media_type="image/png", headers={"Cache-Control":"private, max-age=3600"})
 
+    @app.get("/api/maps/{name}/{build}/radar.png")
+    def recorded_radar(name: str, build: int, layer: Literal["default", "lower"] = "default"):
+        if build != cs2_maps.BUILD:
+            raise HTTPException(404, "Версия радара недоступна")
+        return radar_image(name, layer)
+
     @app.post("/api/maps/{name}/surface")
     def surface_points(name: str, body: dict):
         from math import isfinite

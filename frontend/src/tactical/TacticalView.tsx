@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { onLayer } from "../mapLayer";
 import type { Frame } from "../session";
@@ -66,7 +66,7 @@ export default function TacticalView(props: TacticalProps) {
     };
     api.current?.invalidate();
   }, [props, shadows, activeLayer, follow, incline]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = host.current!;
     const abort = new AbortController();
     setReady(false);

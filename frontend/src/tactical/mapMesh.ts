@@ -21,6 +21,7 @@ const architecture: Record<string, [string, string, string]> = {
   de_vertigo: ["#a8a99e", "#c1beb2", "#7c92a0"],
 };
 type Header = {
+  lod: string;
   format: number;
   map: string;
   build: number;
@@ -72,6 +73,10 @@ export async function readMap(
     header.format !== 1 ||
     header.map !== map.id ||
     header.build !== map.version ||
+    header.lod !== (mobile ? "mobile" : "normal") ||
+    !header.chunks.some((chunk) => chunk.layer === "default") ||
+    (map.layers?.lower &&
+      !header.chunks.some((chunk) => chunk.layer === "lower")) ||
     !header.chunks.length
   )
     throw new Error("Пакет карты несовместим с матчем");
@@ -93,6 +98,16 @@ export async function readMap(
       4 + length + c.offset + c.vertices * 8 + c.indices * 4 > buffer.byteLength
     )
       throw new Error("Повреждён пакет карты");
+  }
+  for (const atlas of Object.values(header.atlas)) {
+    if (
+      !Number.isSafeInteger(atlas.size) ||
+      atlas.size <= 0 ||
+      !Number.isSafeInteger(atlas.offset) ||
+      atlas.offset < 0 ||
+      4 + length + atlas.offset + atlas.size ** 2 * 4 > buffer.byteLength
+    )
+      throw new Error("Повреждён атлас карты");
   }
   const material = new THREE.MeshStandardMaterial({
     vertexColors: true,

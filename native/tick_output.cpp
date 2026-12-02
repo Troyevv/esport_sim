@@ -15,9 +15,11 @@ Json preview_frame(const Json &roster) {
 }
 Json motion_sample(const Json &roster) {
     std::map<std::string, std::set<std::string>> visible{{"T", {}}, {"CT", {}}};
-    for (auto &a : roster)
+    for (auto &a : roster) {
+        if (a.at("hp") == 0) continue;
         for (auto &id : a.at("visible"))
             visible.at(a.at("team")).insert(id.get<std::string>());
+    }
     auto frame = Json::object();
     for (auto &a : roster) {
         auto id = a.at("id").get<std::string>();

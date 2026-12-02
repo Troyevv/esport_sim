@@ -17,6 +17,7 @@ export type Clip = {
   build: number;
   seed: number;
   rules: string;
+  fixture?: { careerId: string; fixtureId: string };
   nav?: Record<number, AuditPoint[]>;
   frames: { world: Frame["world"]; audit?: Record<string, Evidence> }[];
 };
