@@ -21,7 +21,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install -r requirements-native.txt -c requirements-test.txt pytest numpy embreex
+      - run: python -m pip install -r requirements-native.txt -r requirements-test.txt
       - run: python -m tools.build_native
       - run: python -c "from backend import _match_native"
       - run: python -m pytest -q tests/test_native_navigation.py tests/test_native_rays.py tests/test_native_physics.py tests/test_native_match_state.py tests/test_native_portrait_runtime.py
@@ -47,7 +47,10 @@ jobs:
         with:
           pattern: portrait-*
           path: build/portrait-platforms
-      - run: python -m pip install numpy pillow
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -c requirements-test.txt numpy pillow
       - run: python -m tools.check_native_portrait_platforms build/portrait-platforms/portrait-ubuntu-24.04 --against build/portrait-platforms/portrait-windows-2022
   backend:
     runs-on: ubuntu-24.04

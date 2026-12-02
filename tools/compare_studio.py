@@ -16,12 +16,15 @@ CASES = (
 )
 
 
-def generate(folder, cases):
+def generate(folder, cases, cycles=False, selected=None, fixed_threads=None):
     from backend.flame.render import recipe, render
     from backend import flame_wardrobe as wardrobe
-    from backend.flame.worker import thread_budget
 
-    for i, case in enumerate(cases):
+    if not cycles:
+        from backend.flame.worker import thread_budget
+
+    for i in range(len(cases)) if selected is None else selected:
+        case = cases[i]
         target = folder / str(i)
         target.mkdir(parents=True, exist_ok=True)
         if (target / "result.json").exists():
@@ -29,21 +32,28 @@ def generate(folder, cases):
         with tempfile.TemporaryDirectory() as scratch:
             root = Path(scratch)
             plate = root / "plate"
-            workers = thread_budget()
+            workers = 4 if cycles else fixed_threads or thread_budget()
             start = perf_counter()
             spec = recipe(*case["seed"])
             # Reopen the original A recipe so both renderers share the same camera.
             spec["look"].pop("camera_x", None)
-            info = render(
-                plate, spec, case["cut"], shared=root / "identity", workers=workers
-            )
+            plate_start = perf_counter()
+            opts = {} if cycles else {"workers": workers}
+            info = render(plate, spec, case["cut"], shared=root / "identity", **opts)
             render_s = perf_counter() - start
+            renderer_s = perf_counter() - plate_start
             (plate / "info.json").write_text(json.dumps(info))
             wardrobe.compose(plate, KIT, None, None, {}).save(target / "kit.png")
             elapsed = perf_counter() - start
             (target / "result.json").write_text(
                 json.dumps(
-                    dict(workers=workers, render_s=render_s, elapsed=elapsed, **info)
+                    dict(
+                        workers=workers,
+                        render_s=render_s,
+                        renderer_s=renderer_s,
+                        elapsed=elapsed,
+                        **info,
+                    )
                 )
             )
             print(i, workers, round(elapsed, 3), flush=True)
@@ -93,7 +103,7 @@ def sheets(ref, current, out, cases):
                 threads=qa["workers"],
                 native_s=qa["elapsed"],
                 plate_s=qa["render_s"],
-                cycles_plate_s=old["elapsed"],
+                cycles_plate_s=old.get("renderer_s", old["elapsed"]),
                 face_ssim=ssim,
                 face_rgb_mae=error,
             )
@@ -130,6 +140,22 @@ def sheets(ref, current, out, cases):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("native", type=Path)
+    p.add_argument(
+        "--cycles",
+        action="store_true",
+        help="Use the Cycles reference checkout on PYTHONPATH",
+    )
+    p.add_argument(
+        "--indices",
+        type=int,
+        nargs="+",
+        help="Zero-based indices for a controlled timing run",
+    )
+    p.add_argument(
+        "--threads",
+        type=int,
+        help="Fix the native worker budget for a controlled timing run",
+    )
     p.add_argument("--reference", type=Path)
     p.add_argument("--report", type=Path)
     args = p.parse_args()
@@ -137,4 +163,4 @@ if __name__ == "__main__":
     if args.reference and args.report:
         sheets(args.reference, args.native, args.report, cases)
     else:
-        generate(args.native, cases)
+        generate(args.native, cases, args.cycles, args.indices, args.threads)
