@@ -61,7 +61,7 @@ export class EpisodeClock implements PresentationClock {
       ) {
         for (let i = 1; i < span; i++) {
           const [x, y, heading, z] = samples![i];
-          poses.push({ x, y, z, heading });
+          poses.push({ x, y, z, heading, motionV1: motion?.statesV1?.[agent.id]?.[i] });
         }
         poses.push(end);
       }
@@ -93,6 +93,7 @@ export class EpisodeClock implements PresentationClock {
     if (!b) return a;
     const k = t - i;
     return {
+      motionV1: a.motionV1,
       x: a.x + (b.x - a.x) * k,
       y: a.y + (b.y - a.y) * k,
       z: a.z === undefined || b.z === undefined ? a.z : a.z + (b.z - a.z) * k,

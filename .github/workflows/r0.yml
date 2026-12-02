@@ -91,6 +91,9 @@ jobs:
           npm run build
           npx playwright install --with-deps chromium
           npx playwright test r0.spec.ts r1.spec.ts r2.spec.ts career.spec.ts quick-match.spec.ts portraits.spec.ts competitions.spec.ts staff.spec.ts training.spec.ts scouting.spec.ts --project "${{ matrix.project }}"
+      - if: matrix.project == 'desktop'
+        working-directory: frontend
+        run: npx playwright test --project desktop --grep @motion-contract
       - if: matrix.project == 'phone-portrait'
         run: node frontend/e2e/mobile-tls.mjs
       - uses: actions/upload-artifact@v4

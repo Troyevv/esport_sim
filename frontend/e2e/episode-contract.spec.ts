@@ -10,7 +10,7 @@ const legacy = gunzipSync(
 ).toString();
 const read = () => JSON.parse(legacy);
 
-test("формат v1, стабильный наблюдатель и целостность кадров", () => {
+test("формат v1, стабильный наблюдатель и целостность кадров @motion-contract", () => {
   const clip = read();
   for (const frame of clip.frames)
     for (const a of frame.world.agents) {
@@ -36,6 +36,17 @@ test("формат v1, стабильный наблюдатель и целос
     },
     (c: typeof clip) => {
       c.frames[0].world.motion = { startTick: 0, tracks: { T1: [null] } };
+    },
+    (c: typeof clip) => {
+      c.frames[0].world.agents[0].motionV1 = {
+        mode: "crouch", speed: -1, equipped: "Knife", scoped: false,
+      };
+    },
+    (c: typeof clip) => {
+      const w = c.frames[1].world;
+      w.motion = { startTick: w.tick - 1, tracks: {}, statesV1: {
+        hidden: [{ mode: "run", speed: 250, equipped: "Knife", scoped: false }],
+      } };
     },
     (c: typeof clip) => {
       c.frames[0].world.map.version++;

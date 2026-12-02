@@ -56,20 +56,27 @@ export class Players {
     size: number,
   ) {
     if (this.slot >= 10 || p.z === undefined) return;
+    const motion = p.motionV1;
+    const equipped = motion?.equipped ?? a.weapon;
     let last = this.positions.get(a.id);
     if (!last) {
-      last = { x: p.x, y: p.y, stride: 0, weapon: a.weapon, swap: -100 };
+      last = { x: p.x, y: p.y, stride: 0, weapon: equipped, swap: -100 };
       this.positions.set(a.id, last);
     }
     const moved = Math.hypot(p.x - last.x, p.y - last.y);
-    last.stride += Math.min(moved, 4) * 2;
+    const strideRate = motion?.mode === "run" ? 1.6 : 2;
+    if (motion?.mode !== "idle") last.stride += Math.min(moved, 4) * strideRate;
     last.x = p.x;
     last.y = p.y;
-    if (last.weapon !== a.weapon) {
+    if (last.weapon !== equipped) {
       last.swap = tick;
-      last.weapon = a.weapon;
+      last.weapon = equipped;
     }
-    const walk = moved > 0.001 ? Math.sin(last.stride) * 0.36 : 0;
+    // A buffered position can still blend after the confirmed agent has stopped.
+    const amplitude = motion
+      ? motion.mode === "idle" ? 0 : Math.min(1, motion.speed / 250) * 0.55
+      : 0.36;
+    const walk = moved > 0.001 ? Math.sin(last.stride) * amplitude : 0;
     const shot = a.poseV1?.lastShot;
     const recoil =
       shot !== undefined && shot >= 0 && tick >= shot
@@ -116,7 +123,7 @@ export class Players {
       mesh.setColorAt(this.slot, this.color.setHex(color));
     };
     const cloth = friendly ? 0x97be69 : 0xe59a57;
-    const height = working ? 0.63 : 1;
+    const height = working || motion?.mode === "crouch" ? 0.63 : 1;
     part(0, 0x293137, 0, 0.92 * height, -0.47, 0.76, 1.9 * height, 0.7, walk);
     part(1, 0x293137, 0, 0.92 * height, 0.47, 0.76, 1.9 * height, 0.7, -walk);
     part(2, cloth, 0, 2.95 * height, 0, 1.4, 2.2, 2);
@@ -142,16 +149,17 @@ export class Players {
       0.65,
       tossing ? 0.95 : working ? -0.6 : 0,
     );
-    const pistol = ["USP", "Glock", "Desert Eagle"].includes(a.weapon ?? "");
+    const pistol = ["USP", "Glock", "Desert Eagle"].includes(equipped ?? "");
+    const knife = equipped === "Knife";
     part(
       6,
-      0x252b30,
-      1.55 - recoil * 0.48,
-      3.22 * height,
+      knife ? 0xa1acb2 : 0x252b30,
+      (motion?.scoped ? 1.28 : 1.55) - recoil * 0.48,
+      (motion?.scoped ? 3.75 : 3.22) * height,
       0.53,
-      a.weapon ? (pistol ? 1.4 : 2.9) : 0,
-      0.46,
-      0.38,
+      equipped ? (knife ? 1.12 : pistol ? 1.4 : 2.9) : 0,
+      knife ? 0.22 : 0.46,
+      knife ? 0.12 : 0.38,
       reload || tick - last.swap < 2 ? -0.6 : tossing ? 0.9 : recoil * 0.18,
     );
     this.slot++;

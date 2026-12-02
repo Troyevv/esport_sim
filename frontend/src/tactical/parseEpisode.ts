@@ -51,6 +51,14 @@ const map = shape({
       values(shape({ AltitudeMin: string, AltitudeMax: string }))(v),
   ),
 });
+const movementFields = {
+  mode: (v: unknown) => ["idle", "run", "walk", "crouch"].some((mode) => mode === v),
+  speed: (v: unknown) => number(v) && Number(v) >= 0,
+  equipped: string,
+  scoped: bool,
+};
+const movement: Check = (v) =>
+  object(v) && Object.keys(v).length === 4 && shape(movementFields)(v);
 const actor = shape({
   ...position,
   id: string,
@@ -64,6 +72,7 @@ const actor = shape({
   weapon: optional(nullable(string)),
   flashLevel: optional(number),
   hp: optional(number),
+  motionV1: optional(movement),
   poseV1: optional(shape({ lastShot: number, reloadUntil: number })),
 });
 const club = shape({ id: string, name: string, side, score: tick });
@@ -158,7 +167,7 @@ const evidence = shape({
 });
 const pose: Check = (v) =>
   Array.isArray(v) && (v.length === 3 || v.length === 4) && v.every(number);
-const motion = shape({ startTick: tick, tracks: values(list(pose)) });
+const motion = shape({ startTick: tick, tracks: values(list(pose)), statesV1: optional(values(list(movement))) });
 
 function requireField(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
@@ -268,11 +277,14 @@ export function parseEpisode(text: string): Clip {
     );
     scope = currentScope;
     if (world.motion) {
+      const { tracks, statesV1 } = world.motion;
       const span = world.tick - world.motion.startTick;
       requireField(
         span > 0 &&
-          Object.entries(world.motion.tracks).every(
+          Object.entries(tracks).every(
             ([id, poses]) => ids.has(id) && poses.length === span,
+          ) && Object.entries(statesV1 ?? {}).every(
+            ([id, states]) => Object.hasOwn(tracks, id) && states.length === span,
           ),
         invalid,
       );

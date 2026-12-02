@@ -126,7 +126,9 @@ export async function createScene(
     targetAngle: number | null = null,
     lastDraw = 0;
   let previousContext = "",
-    previousTick = -1;
+    previousTick = -1,
+    previousRound = -1;
+  let previousView: string | undefined;
   let picks: { id: string; x: number; y: number }[] = [];
   const project = (x: number, y: number, z: number) => {
     vec.set(x, z, y).project(camera);
@@ -274,11 +276,14 @@ export async function createScene(
     const world = playback.displayWorld() ?? frame.world,
       match = world.match!;
     const permitted = new Set(frame.world.agents.map((a) => a.id));
-    if (frame.context !== previousContext || tick < previousTick) {
+    if (frame.context !== previousContext || tick < previousTick ||
+        match.round !== previousRound || world.view !== previousView) {
       actors.reset();
     }
     previousContext = frame.context;
     previousTick = tick;
+    previousRound = match.round;
+    previousView = world.view;
     if (!dirty && !frame.running) return;
     dirty = false;
     const k = 1 - Math.exp(-Math.min(60, now - lastDraw) / 70);

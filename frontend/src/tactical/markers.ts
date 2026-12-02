@@ -90,7 +90,7 @@ export function drawMarker(
     color,
     selected,
     hp: agent.hp,
-    weapon: agent.weapon,
+    weapon: p.motionV1?.equipped ?? agent.weapon,
   };
 }
 
