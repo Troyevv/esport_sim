@@ -22,6 +22,10 @@ def main():
             np.array(Image.open(d / f"sample-{i}.png")).astype(float) for d in (a, b)
         ]
         report["cases"][name] = dict(
+            legacy_camera_delta_m=abs(
+                left["camera_from_recomputed_legacy_mesh"]
+                - right["camera_from_recomputed_legacy_mesh"]
+            ),
             camera_delta_m=abs(left["camera"] - right["camera"]),
             same_topology_buffers=mesh[0].shape == mesh[1].shape,
             max_scene_vertex_delta_m=(

@@ -61,6 +61,21 @@ def legacy_camera(key, age, sex):
     return 0.018 + 0.135 * math.sin(int(prefix, 16))
 
 
+ARCHIVED_HEADS = json.loads(Path(__file__).with_name("archived-heads.json").read_text())
+
+
+def studio_camera(meta, pid, archived_head=None):
+    if "camera_x" in meta:
+        return meta["camera_x"]
+    # Preserve the view from each existing plate. New identities choose their view
+    # directly from a versioned seed so tiny floating-point differences cannot rotate them.
+    digest = (
+        archived_head
+        or hashlib.sha256(("portrait-camera-1/" + pid).encode()).hexdigest()
+    )
+    return 0.018 + 0.135 * math.sin(int(digest[:4], 16))
+
+
 def buffers(folder, meta):
     with np.load(folder / "scene.npz") as g:
         p, f, m, rest = [g[k] for k in ("v", "f", "mat", "rest")]
@@ -205,15 +220,13 @@ def display(linear):
     )
 
 
-def candidate(folder, case, workers=2, spp=4):
+def candidate(folder, case, workers=2, spp=8, archived_head=None):
     stats = {}
     started = time.perf_counter()
     meta = setup(
         folder, case, stats, {"identity": identity, "portrait_expression": expression}
     )
-    camera = meta.get("camera_x")
-    if camera is None:
-        camera = timed(stats, "legacy_camera", legacy_camera, *case[1:4])
+    camera = studio_camera(meta, case[1], archived_head)
     args = timed(stats, "buffers", buffers, folder, meta)
     raw, uv, stats["embree_build"], stats["trace"] = native.render(
         *args, camera, 448, workers, spp
@@ -232,11 +245,17 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("out", type=Path)
     parser.add_argument("--threads", type=int, default=2)
-    parser.add_argument("--samples", type=int, default=4)
+    parser.add_argument("--samples", type=int, default=8)
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     stats = {}
     for i, case in enumerate(CASES):
-        stats[case[0]] = candidate(args.out / str(i), case, args.threads, args.samples)
+        stats[case[0]] = candidate(
+            args.out / str(i),
+            case,
+            args.threads,
+            args.samples,
+            ARCHIVED_HEADS.get(case[1]),
+        )
         print(case[0], stats[case[0]]["total"], flush=True)
         (args.out / "profile.json").write_text(json.dumps(stats, indent=2))

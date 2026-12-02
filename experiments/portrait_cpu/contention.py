@@ -16,7 +16,7 @@ import psutil
 
 
 def portrait_worker(folder, ready, mode):
-    from .candidate import candidate
+    from .candidate import ARCHIVED_HEADS, candidate
     from .reference import CASES, reference
 
     ready.write_text("ready")
@@ -25,7 +25,9 @@ def portrait_worker(folder, ready, mode):
         if mode == "cycles4":
             reference(folder / str(i % 4), case)
         else:
-            candidate(folder / str(i % 4), case, int(mode[-1]), 8)
+            candidate(
+                folder / str(i % 4), case, int(mode[-1]), 8, ARCHIVED_HEADS.get(case[1])
+            )
         if (folder / "stop").exists():
             return
 

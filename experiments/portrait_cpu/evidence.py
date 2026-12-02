@@ -6,7 +6,14 @@ from pathlib import Path
 import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-from .candidate import identity, expression, native, buffers, legacy_camera, display
+from .candidate import (
+    identity,
+    expression,
+    native,
+    buffers,
+    studio_camera,
+    ARCHIVED_HEADS,
+)
 from .reference import CASES
 from backend.flame import anatomy
 
@@ -97,7 +104,7 @@ def compare(root, out):
         can = root / "native_t2_s8" / "0" / str(i)
         meta = json.loads((can / "meta.json").read_text())
         args = buffers(can, meta)
-        cam = meta.get("camera_x", legacy_camera(pid, age, sex))
+        cam = studio_camera(meta, pid, ARCHIVED_HEADS.get(pid))
         checks = {}
         for threads in [1, 2, 4]:
             rgba, uv, _, _ = native.render(*args, cam, 448, threads, 8)

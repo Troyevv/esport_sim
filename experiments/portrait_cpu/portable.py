@@ -13,7 +13,14 @@ def main():
     parser.add_argument("out", type=Path)
     args = parser.parse_args()
     args.out.mkdir(exist_ok=True, parents=True)
-    from .candidate import candidate, buffers, legacy_camera, native
+    from .candidate import (
+        ARCHIVED_HEADS,
+        candidate,
+        buffers,
+        legacy_camera,
+        studio_camera,
+        native,
+    )
     from .reference import CASES
     from PIL import Image
     import numpy as np
@@ -29,13 +36,18 @@ def main():
         }:
             raise RuntimeError(f"Standalone generation attempted {event}")
 
+    os_name = platform.platform()
     sys.addaudithook(local_only)
     report = {}
-    for i, case in enumerate(CASES):
+    for i, case in enumerate(
+        (*CASES, ("New intake", "career/intake/2040/035", 19, "F", "crew"))
+    ):
         folder = args.out / str(i)
-        stats = candidate(folder, case, workers=2, spp=8)
+        stats = candidate(
+            folder, case, workers=2, spp=8, archived_head=ARCHIVED_HEADS.get(case[1])
+        )
         meta = json.loads((folder / "info.json").read_text())
-        cam = meta.get("camera_x", legacy_camera(*case[1:4]))
+        cam = studio_camera(meta, case[1], ARCHIVED_HEADS.get(case[1]))
         params = buffers(folder, meta)
         hashes = {}
         for threads in (1, 2, 4):
@@ -46,6 +58,7 @@ def main():
         assert len(set(hashes.values())) == 1
         report[case[0]] = dict(
             camera=cam,
+            camera_from_recomputed_legacy_mesh=legacy_camera(*case[1:4]),
             shape=meta["head"],
             posed=meta["posed"],
             threads=hashes,
@@ -56,7 +69,7 @@ def main():
         with np.load(folder / "scene.npz") as data:
             np.save(args.out / f"vertices-{i}.npy", data["v"])
     (args.out / "portable.json").write_text(
-        json.dumps(dict(os=platform.platform(), cases=report), indent=2)
+        json.dumps(dict(os=os_name, cases=report), indent=2)
     )
 
 
