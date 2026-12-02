@@ -4,13 +4,15 @@ from itertools import combinations
 from math import exp
 from random import Random
 
-from . import coaching, skills, tactics, world
+from . import coaching, roster_roles, skills, tactics, world
 from .match_rules import RULES
 
 LEGACY_MODE = {"mode": "round", "version": 1}
 MODE = {"mode": "round", "version": 2}
 # Small side priors in skill points, modulated by the actual lineups and purchases.
 CT_EDGE = {"de_nuke": 2, "de_train": 2, "de_mirage": 0.8, "de_anubis": -1.5}
+OPENING_WEIGHT = {"entry": 1.45, "aggressor": 1.45, "second": 1.08, "awper": 1.18,
+                  "rotator": .98, "flex": 1., "anchor": .88, "support": .82, "lurker": .78}
 FIELDS = "k d a hs damage opening openingDeaths kast spent clutches".split()
 
 
@@ -30,8 +32,10 @@ def round_rules(n):
     )
 
 
-def lineup(domain, rid, map_id, club):
+def lineup(domain, rid, map_id, club, side=None):
     team = domain["rosters"][rid]["team"]
+    assignments = (roster_roles.match_assignments(domain, rid, map_id, side)
+                   if side and "rosterPlan" in domain["teams"][team] else {})
     rows = []
     members = world.lineup(domain, rid)
     chemistry = (
@@ -44,6 +48,9 @@ def lineup(domain, rid, map_id, club):
     for m in members:
         p = domain["players"][m["player"]]
         s, role = p["skills"], m["role"]
+        job = assignments.get(m["player"])
+        if job:
+            role = job["family"]
         # Neutral career conditions are 50 form/morale and zero fatigue.
         condition = (
             0.10 * (p["form"] - 50)
@@ -83,7 +90,21 @@ def lineup(domain, rid, map_id, club):
                 risk=s["risk"],
             )
         )
-        if m["captain"]:
+        if job:
+            # Exposure and assistance are shares of existing events. Quality comes from the player.
+            row = rows[-1]
+            row["commandRank"] = 0 if job["igl"] else 1 if job["secondaryCaller"] else 2
+            row["calling"] = (s["calling"] + s["game_reading"] + s["communication"]) / 3
+            row["openingWeight"] = OPENING_WEIGHT[job["role"]]
+            if job["style"] in ("aggressive", "active"):
+                row["openingWeight"] *= 1.12
+            if job["closer"]:
+                row["openingWeight"] *= .9
+            if job["role"] in ("support", "second"):
+                row["assist"] += s["trades"] / 500
+            if job["secondaryAwper"] and role != "awper":
+                row["rifle"] = .2 * ((s["rifles"] * 3 + s["sniper_rifles"]) / 4 - 50)
+        if (job["igl"] if job else m["captain"]):
             calling = (s["calling"] + s["game_reading"] + s["communication"]) / 3
     return rows, 0.12 * (calling - 50) + 0.035 * chemistry
 
@@ -132,12 +153,17 @@ def resolve_round(rng, powers, players, cash, stats):
     alive = [list(range(5)), list(range(5))]
     contributed = [set(), set()]
     clutch = [None, None]
+    # Replace the IGL contribution already included in team power only when command passes.
+    callers = [min(range(len(row)), key=lambda i: row[i]["commandRank"]) if "commandRank" in row[0] else None
+               for row in players]
+    first_callers = callers.copy()
+    calling_change = [0., 0.]
     last, frags = None, 0
     while alive[0] and alive[1]:
         for side in (0, 1):
             if len(alive[side]) == 1:
                 clutch[side] = alive[side][0]
-        advantage = powers[0] - powers[1] + 2.7 * (len(alive[0]) - len(alive[1]))
+        advantage = powers[0] - powers[1] + calling_change[0] - calling_change[1] + 2.7 * (len(alive[0]) - len(alive[1]))
         edge = 1 / (1 + exp(-advantage / 56))
         side = int(rng.random() >= edge)
         if frags == objective_at:
@@ -146,6 +172,11 @@ def resolve_round(rng, powers, players, cash, stats):
         shooter = choose(rng, alive[side], players[side], not frags)
         victim = rng.choice(alive[other])
         alive[other].remove(victim)
+        if victim == callers[other] and alive[other]:
+            row = players[other]
+            successor = min(alive[other], key=lambda i: (row[i]["commandRank"], i))
+            callers[other] = successor
+            calling_change[other] = .12 * (row[successor]["calling"] - row[first_callers[other]]["calling"])
         killer, dead = stats[side][shooter], stats[other][victim]
         killer["k"] += 1
         killer["hs"] += int(rng.random() < players[side][shooter]["hs"])
@@ -231,9 +262,16 @@ def play_map(game, map_id, first_attack, seed, strain=None):
     rng = Random(seed)
     domain, rids = game["domain"], game["rosterIds"]
     teams = [domain["rosters"][rid]["team"] for rid in rids]
-    players, teamwork = zip(
-        *(lineup(domain, rid, map_id or "depo", i) for i, rid in enumerate(rids))
-    )
+    first = teams.index(first_attack)
+    def side_lineups(attack):
+        return tuple(lineup(domain, rid, map_id or "depo", i, "T" if i == attack else "CT")
+                     for i, rid in enumerate(rids))
+    lineups = {first: side_lineups(first)}
+    if any("rosterPlan" in domain["teams"][team] for team in teams):
+        lineups[1 - first] = side_lineups(1 - first)
+    players, teamwork = zip(*lineups[first])
+    players = [[dict(p) for p in row] for row in players]
+    previous_attack = first
     active_coaching = game.get("simulation") != LEGACY_MODE
     if active_coaching:
         from ._match_native import timeout_need, timeout_repeat_cost
@@ -300,6 +338,26 @@ def play_map(game, map_id, first_attack, seed, strain=None):
         n = len(rounds) + 1
         swaps, reset, target = round_rules(n)
         attack = teams.index(first_attack) ^ (swaps % 2)
+        if previous_attack != attack and attack in lineups:
+            # Carry psychological load and finances over the side switch; refresh only role inputs.
+            next_lineups = lineups[attack]
+            teamwork = [strength for _, strength in next_lineups]
+            for current, (fresh, _) in zip(players, next_lineups):
+                for p, job in zip(current, fresh):
+                    for k in ("base", "weight", "rifle", "assist", "openingWeight"):
+                        p[k] = job[k]
+                    if "commandRank" in job:
+                        p["commandRank"] = job["commandRank"]
+                    if active_coaching:
+                        p.update(usualAssist=p["assist"], usualOpening=p["openingWeight"])
+                        _, opening, assist = _STRAIN_EFFECTS[p["strainOfPlay"]]
+                        p["openingWeight"] *= opening
+                        p["assist"] *= assist
+            if board:
+                prepared[club] = board_lineup(board, players[club], domain)
+                if active_coaching:
+                    rehearsed = [p["openingWeight"] / p["usualOpening"] for p in prepared[club]]
+            previous_attack = attack
         pistol = reset and n <= 2 * RULES["half"]
         if reset:
             cash = [

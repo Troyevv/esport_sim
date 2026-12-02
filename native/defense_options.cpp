@@ -427,9 +427,9 @@ void compare_defense(Json &w, const Json &cfg, const OpeningMap &arena, Json &pl
                 else
                     first = p;
             }
-            if (home(plan, *p).at("site") != site && p->at("slot") != 4)
+            if (home(plan, *p).at("site") != site && formation_seat(*p) != 4)
                 ++anchors;
-            if (p->at("slot") == 4 || home(plan, *p).at("site") != site)
+            if (formation_seat(*p) == 4 || home(plan, *p).at("site") != site)
                 eta = std::min(
                     eta, arena.objectives().site_cost(site, p->at("navArea"), 1e6) /
                              (arena.objectives().map().unit() * 1.65 * move_speed(player_profile(w, *p))));
@@ -475,7 +475,7 @@ void compare_defense(Json &w, const Json &cfg, const OpeningMap &arena, Json &pl
         auto available = [&](const Json *p) {
             const auto &slot = home(plan, *p);
             const auto id = p->at("id").template get<std::string>();
-            if ((p->at("slot") != 4 && slot.at("site") == site) ||
+            if ((formation_seat(*p) != 4 && slot.at("site") == site) ||
                 plan.at("unavailable").value(id, std::string{}) == site)
                 return false;
             return slot.at("site") == site || std::ranges::any_of(squad, [&](auto mate) {
@@ -484,7 +484,7 @@ void compare_defense(Json &w, const Json &cfg, const OpeningMap &arena, Json &pl
         };
         const bool hasReserve = std::ranges::any_of(squad, available);
         const bool mobile =
-            std::ranges::any_of(squad, [&](auto p) { return p->at("slot") == 4 && available(p); });
+            std::ranges::any_of(squad, [&](auto p) { return formation_seat(*p) == 4 && available(p); });
         const bool help = eta < remaining && fresh && (evidence || requestedHelp || threat >= .8);
         if (help && n > 1 && hasReserve && (mobile || threat >= 1.65)) {
             offer("reinforce", site,

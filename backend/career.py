@@ -1,10 +1,11 @@
 """Calendar of independent exhibitions on a pinned edition of the scene."""
 
 import hashlib
+from copy import deepcopy
 from datetime import timedelta
 from uuid import uuid4
 
-from . import forecast, scouting, training, round_sim, staff, competitions, registrations, cs2_maps, database, match, series, veto, world
+from . import coaching_intent, forecast, scouting, training, round_sim, staff, competitions, registrations, cs2_maps, database, match, series, veto, world
 from .database import require
 
 VERSION = 1
@@ -189,6 +190,7 @@ def start_advance(c, *, administrative=False):
 
 
 def assign_bomb_carrier(c, pack, value):
+    require(not c.get("office", {}).get("duties", {}).get("roster"), "Сначала верните ручное управление")
     scope = value.get("scope")
     require(scope == "default" or scope in training.maps(c), "Выберите область назначения")
     require("player" in value, "Укажите игрока или отмените назначение")
@@ -203,6 +205,7 @@ def assign_bomb_carrier(c, pack, value):
 
 
 def match_domain(pack, c, event, badges=None, portraits=None):
+    staff_pack = pack
     manager_players = training.members(c, pack, c["team"])
     rosters = [c["teams"][team] for team in event["teams"]]
     if event.get("edition"):
@@ -237,6 +240,24 @@ def match_domain(pack, c, event, badges=None, portraits=None):
         domain["authority"]["organization"] = own["organization"]
         if carriers := c.get("rosterDuties", {}).get("bombCarrier"):
             own["bombCarriers"] = dict(carriers)
+    for tid, team in domain["teams"].items():
+        own_team = tid == c["team"]
+        plan = deepcopy(c.get("rosterPlan", {"version": 1})) if own_team else {"version": 1}
+        people = staff.team_people(c, staff_pack, tid)
+        if own_team:
+            delegate = c.get("office", {}).get("duties", {}).get("roster")
+        else:
+            delegate = staff.assignments(c, tid, people).get("roster")
+        if delegate in people:
+            plan["delegate"] = {"person": delegate, "quality": staff.quality(people[delegate], "roster")}
+        team["rosterPlan"] = plan
+        if own_team and c.get("coachInstructions", {}).get("items"):
+            rid = next(rid for rid in rosters if domain["rosters"][rid]["team"] == tid)
+            registered = [member["player"] for member in world.lineup(domain, rid)]
+            frozen = coaching_intent.for_fixture(c["coachInstructions"], tid, registered, event.get("id"))
+            if frozen["items"]:
+                team["coachInstructions"] = frozen
+                team["fixture"] = event.get("id")
     domain["matchImportance"] = 0
     if event.get("edition"):
         final_stage = event.get("stage") == len(edition["stages"]) - 1

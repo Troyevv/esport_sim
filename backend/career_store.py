@@ -12,6 +12,7 @@ from uuid import uuid4
 
 from . import forecast, performance, historical_protocol, scout_sources, scouting, training, training_center, attention, staff, career, competition_scene, competitions, registrations, checkpoints, database, engine, match, series, veto, world
 from .database import require
+from . import coaching_intent, roster_roles
 
 
 def prepare_migration(db, path):
@@ -157,6 +158,7 @@ class CareerStore:
             require(c["id"] == cid, "Неверный идентификатор карьеры")
             require(c.get("training", {}).get("version") == 1, "Несовместимая версия подготовки")
             require(c.get("scouting", {}).get("version") == 1, "Несовместимая версия скаутинга")
+            roster_roles.validate_versions(c)
             self.pack(c["source"])
             if c.get("circuit") and game["version"] == 1:
                 competitions.resolve_slots(c)
@@ -344,6 +346,16 @@ class CareerStore:
             elif kind == "career-scouting":
                 require(not c["progress"] and state["world"]["version"] == 1, "Завершите встречу или расчёт календаря")
                 scouting.change(c, self.pack(c["source"]), value, self.report)
+                self.save(state, "auto")
+            elif kind in ("career-roster-role", "career-instruction"):
+                require(not c["progress"] and state["world"]["version"] == 1, "Завершите встречу или расчёт календаря")
+                pack = self.pack(c["source"])
+                if kind == "career-roster-role":
+                    roster_roles.apply_edit(c, pack, value)
+                else:
+                    coaching_intent.change(c.setdefault("coachInstructions", {"version": 1}), value,
+                        team=c["team"], members=training.members(c, pack, c["team"]), maps=training.maps(c),
+                        fixtures=[e["id"] for e in c["queue"] if c["team"] in e.get("teams", ())], source="manager")
                 self.save(state, "auto")
             elif kind == "career-bomb-carrier":
                 require(not c["progress"] and state["world"]["version"] == 1, "Завершите встречу или расчёт календаря")
@@ -544,6 +556,7 @@ class CareerStore:
             history=c["history"],
             roster=members,
             dutyMaps=training.maps(c),
+            rolePlan=roster_roles.public_view(domain, c["teams"][own]),
             bombCarriers=c.get("rosterDuties", {}).get("bombCarrier", {}),
             teamRating=world.team_rating(domain,c["teams"][own],next(
                 (event.get("mapId","depo").removeprefix("de_") for event in c["queue"]

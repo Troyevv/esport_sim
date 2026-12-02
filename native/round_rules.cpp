@@ -267,6 +267,22 @@ void start_round(Json &w, const Json &cfg, const Json &spawns) {
         a.erase("coachOrder");
         const std::string side =
             ((a.at("teamId") == w.at("firstAttackTeamId")) != bool(swaps % 2)) ? "T" : "CT";
+        if (a.contains("sideAssignments")) {
+            // Copy before adding keys to an ordered JSON object (references can move).
+            const auto job = a.at("sideAssignments").at(side);
+            a.update(Json{{"sideRole", job.at("role")}, {"playingRole", job.at("family")},
+                          {"role", job.at("label")}, {"playingStyle", job.at("style")},
+                          {"appointed", job.at("igl")}, {"secondaryCaller", job.at("secondaryCaller")},
+                          {"secondaryAwper", job.at("secondaryAwper")}, {"closer", job.at("closer")},
+                          {"preferredCarrier", job.at("carrier")}});
+            if (side == "CT") {
+                a["formationSeat"] = job.at("formationSeat");
+                a["anchorSlot"] = job.at("anchorSlot");
+            } else {
+                a.erase("formationSeat");
+                a.erase("anchorSlot");
+            }
+        }
         const auto slot = number(a, "slot");
         const auto &choices = spawns.at(side);
         if (choices.empty())

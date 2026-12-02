@@ -26,14 +26,15 @@ const Json &assignment(const Json &plan, const Json &a, const Squad &squad) {
         return *duty;
     int i = a.at("slot");
     const auto &slots = plan.at("orders").at("slots"), &order = slots.at(i);
-    if ((i == 2 || i == 3) && slots.at(i - 2).at("site") == order.at("site") &&
+    const int anchor = anchor_slot(a);
+    if (anchor >= 0 && slots.at(anchor).at("site") == order.at("site") &&
         std::ranges::none_of(squad, [&](auto p) {
-            if (p->at("slot") != i - 2)
+            if (p->at("slot") != anchor)
                 return false;
             auto moved = relief(plan, *p);
             return !plan.contains("defenseCall") || !moved || moved->at("site") == order.at("site");
         }))
-        return slots.at(i - 2);
+        return slots.at(anchor);
     if (order.contains("screen") && !order.at("screen").empty() && !a.value("leftScreen", false))
         return order.at("screen");
     return order;
@@ -169,7 +170,7 @@ void captain_review(Json &w, const Json &cfg, const OpeningMap &arena, const std
     if (squad.empty())
         return;
     auto priority = [](const Json *a) {
-        return std::pair{a->at("appointed") == false, a->at("slot").get<int>()};
+        return std::tuple{a->at("appointed") == false, !a->value("secondaryCaller", false), a->at("slot").get<int>()};
     };
     auto &captain = **std::min_element(squad.begin(), squad.end(),
                                        [&](auto a, auto b) { return priority(a) < priority(b); });

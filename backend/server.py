@@ -57,6 +57,8 @@ class Command(BaseModel):
         "career-scouting",
         "career-training",
         "career-bomb-carrier",
+        "career-roster-role",
+        "career-instruction",
         "career-tactic-draft",
         "career-open",
         "career-exhibition",

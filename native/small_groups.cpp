@@ -41,7 +41,7 @@ Json AgentTurn::group_members(const Point &origin) const {
             continue;
         const auto &profile = player_profile(w, *mate);
         double score = -d + chemistry(w, a, *mate) / 8. + profile.at("roleMastery").value(role, 0) / 12.;
-        score += (role == "support" ? 5 : 0) + (report && report->value("hasUtility", false) ? 4 : 0);
+        score += (role == "support" || mate->value("sideRole", std::string{}) == "second" ? 5 : 0) + (report && report->value("hasUtility", false) ? 4 : 0);
         if (!grid && side == "T" && home.at("lane") == job.at("lane"))
             score += 18;
         choices.emplace_back(-score, seat, id.get<std::string>());
