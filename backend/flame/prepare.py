@@ -1,6 +1,7 @@
 """Prepare render data without altering the saved FLAME identity model."""
 
 import hashlib, json
+from functools import lru_cache
 import numpy as np
 from scipy.spatial import cKDTree
 from PIL import Image, ImageDraw, ImageFont
@@ -9,7 +10,6 @@ from .anatomy import (
     REST,
     FACES,
     ROOT,
-    EXPRESSION,
     identity,
     look,
     portrait_expression,
@@ -38,25 +38,44 @@ GROOM = {
 }
 
 
-def texture_files(out, l, key, base):
+@lru_cache(maxsize=4)
+def pigment_field(sex, age):
+    # The rest-space atlas and its mask are fixed. Blend its two endpoints per person.
+    yy, xx = np.mgrid[:768, :576]
+    points = np.column_stack(
+        (xx.ravel() / 3000 - 0.096, 0.138 - yy.ravel() / 3000, np.full(xx.size, 0.059))
+    )
+    return (
+        pigmentation(points, {"sex": sex, "age": age}).reshape(768, 576, 3).astype("f")
+    )
+
+
+def texture_files(out, l, key, base, textures=None):
     w, h = 576, 768
-    yy, xx = np.mgrid[:h, :w]
-    x = xx / 3000 - 0.096
-    y = 0.138 - yy / 3000
+    x = np.arange(w, dtype="f")[None, :] / 3000 - 0.096
+    y = 0.138 - np.arange(h, dtype="f")[:, None] / 3000
     ax = abs(x)
-    rp = np.c_[x.ravel(), y.ravel(), np.full(x.size, 0.059)]
+    age_mix = float(np.clip((l["age"] - 28) / 38, 0, 1))
+    young = pigment_field(l["sex"], 28)
+    pigment = young + age_mix * (pigment_field(l["sex"], 66) - young)
     rgb = (
-        1
-        + (pigmentation(rp, l).reshape(h, w, 3) - 1)
-        * (1.18 + 0.28 * np.clip((l["age"] - 32) / 38, 0, 1))
-    ) * l["skin"]
+        (1 + (pigment - 1) * (1.18 + 0.28 * np.clip((l["age"] - 32) / 38, 0, 1)))
+        * l["skin"]
+    ).astype("f")
+
+    def output(name, image):
+        if textures is None:
+            image.save(out / (name + ".png"))
+        else:
+            textures[name] = np.asarray(image.convert("RGBA"))
 
     def zone(x0, y0, dx, dy):
         return np.exp(-(((ax - x0) / dx) ** 2) - ((y - y0) / dy) ** 2)
 
     def paint(col, a):
         nonlocal rgb
-        rgb = rgb * (1 - a[..., None]) + col * a[..., None]
+        alpha = np.asarray(a, dtype="f")[..., None]
+        rgb += (np.asarray(col, dtype="f") - rgb) * alpha
 
     paint(
         l["skin"] * [1.055, 0.81, 0.82],
@@ -120,7 +139,7 @@ def texture_files(out, l, key, base):
         + 0.12 * lip
         - 0.14 * lip * np.exp(-(((y - mid) / 0.0009) ** 2))
     )
-    Image.fromarray(np.uint8(np.clip(relief, 0, 1) * 255)).save(out / "relief.png")
+    output("relief", Image.fromarray(np.uint8(np.clip(relief, 0, 1) * 255)))
     paint(
         l["skin"] * [1.13, 1.07, 1.02], age * 0.18 * bag * line(orbit - 0.0014, 0.0013)
     )
@@ -177,7 +196,7 @@ def texture_files(out, l, key, base):
         0.008, 0.060, 0.036, 0.025
     )
     roughness = np.clip(0.77 - oil - 0.22 * lip + 0.025 * coarse, 0.35, 0.89)
-    Image.fromarray(np.uint8(255 * roughness)).save(out / "roughness.png")
+    output("roughness", Image.fromarray(np.uint8(255 * roughness)))
     sun = np.clip(tissue + 0.32 * zone(0.042, 0.061, 0.036, 0.041), 0, 1)
     flecks = np.maximum(0, coarse - 0.70) * sun * age
     paint(l["skin"] * [0.63, 0.47, 0.35], np.clip(0.19 * flecks, 0, 0.32))
@@ -185,8 +204,8 @@ def texture_files(out, l, key, base):
         l["skin"] * [1.05, 0.86, 0.81], 0.11 * age * zone(0.015, -0.015, 0.018, 0.014)
     )
     rgb += l["texture"] * (3.4 * pores + 1.6 * grain)[..., None]
-    Image.fromarray(np.uint8(np.clip(rgb, 0, 255))).save(out / "skin.png")
-    Image.fromarray(np.uint8(lip * 255)).save(out / "lips.png")
+    output("skin", Image.fromarray(np.uint8(np.clip(rgb, 0, 255))))
+    output("lips", Image.fromarray(np.uint8(lip * 255)))
     # Planar, rest-space corneal projection. The pupil sits partially under
     # the upper eyelid. Fine fibres are confined between the limbus and pupil.
     s = 256
@@ -230,7 +249,7 @@ def texture_files(out, l, key, base):
         -(((u - dx + 0.0019) / 0.00086) ** 2 + ((v - dy - 0.0017) / 0.00066) ** 2)
     )
     c = blend(c, [236, 232, 220], 0.75 * glint)
-    Image.fromarray(np.uint8(np.clip(c, 0, 255))).save(out / "eyes.png")
+    output("eyes", Image.fromarray(np.uint8(np.clip(c, 0, 255))))
 
 
 def add_features(scene, v, l, key):
@@ -243,22 +262,32 @@ def add_features(scene, v, l, key):
         w /= w.sum(1, keepdims=True)
         return points + np.sum(w[:, :, None] * (v[i] - REST[i]), axis=1)
 
-    def line(points, r, mat):
-        a = np.arange(5) * 2 * np.pi / 5
-        d = norm(np.gradient(points, axis=0))
-        side = norm(np.cross(d, np.array([0, 0, 1.0])))
-        normal = norm(np.cross(d, side))
-        fade = (0.07 + 0.93 * np.sin(np.linspace(0, np.pi, len(points))) ** 0.6) * r
-        scene.grid(
-            points[:, None, :]
-            + fade[:, None, None]
-            * (
-                side[:, None, :] * np.cos(a)[None, :, None]
-                + normal[:, None, :] * np.sin(a)[None, :, None]
-            ),
-            mat,
-            wrap=True,
+    def lines(points, radii, mat):
+        # Tessellate all equal-length fibres together, preserving per-hair triangle order.
+        count, length, _ = points.shape
+        angle = np.arange(5) * (2 * np.pi / 5)
+        direction = norm(np.gradient(points, axis=1))
+        left = norm(np.cross(direction, [0.0, 0.0, 1.0]))
+        normal = norm(np.cross(direction, left))
+        fade = 0.07 + 0.93 * np.sin(np.linspace(0, np.pi, length)) ** 0.6
+        rings = (
+            left[:, :, None, :] * np.cos(angle)[None, None, :, None]
+            + normal[:, :, None, :] * np.sin(angle)[None, None, :, None]
         )
+        rings = (
+            points[:, :, None, :]
+            + radii[:, None, None, None] * fade[None, :, None, None] * rings
+        )
+        idx = np.arange(count * length * 5).reshape(count, length, 5)
+        top, bottom = idx[:, :-1], idx[:, 1:]
+        right, diag = np.roll(top, -1, 2), np.roll(bottom, -1, 2)
+        faces = np.stack(
+            (np.stack((top, bottom, right), -1), np.stack((right, bottom, diag), -1)), 3
+        )
+        scene.mesh(rings, faces, mat)
+
+    def line(points, r, mat):
+        lines(points[None], np.array([r]), mat)
 
     for side in (-1, 1):
         x = np.linspace(0.018, 0.044, 30)
@@ -313,15 +342,18 @@ def add_features(scene, v, l, key):
             )
             return np.stack([side * x, y, z], -1)
 
-        for j in range(155):
-            u = rng.uniform(0.005, 0.974)
-            t = np.linspace(0, 1, 6)
-            p = guide(u + t * 0.033)
-            p[:, 1] += (
-                rng.uniform(-0.0028, 0.0016) + t * (0.0036 - 0.0033 * u)
-            ) * np.sin(np.pi * u) ** 0.38
-            p[:, 2] += 0.0007 + 0.00045 * np.sin(np.pi * t)
-            line(track(p), rng.uniform(0.00015, 0.00034), 13)
+        # Each row consumes the same three consecutive RNG draws as the saved recipe.
+        values = rng.uniform(
+            [0.005, -0.0028, 0.00015], [0.974, 0.0016, 0.00034], (155, 3)
+        )
+        u = values[:, 0:1]
+        t = np.linspace(0, 1, 6)[None, :]
+        p = guide(u + t * 0.033)
+        p[:, :, 1] += (values[:, 1:2] + t * (0.0036 - 0.0033 * u)) * np.sin(
+            np.pi * u
+        ) ** 0.38
+        p[:, :, 2] += 0.0007 + 0.00045 * np.sin(np.pi * t)
+        lines(track(p.reshape(-1, 3)).reshape(p.shape), values[:, 2], 13)
         # Small number of interlocking masses beneath the fine hairs.
         for j in range(5):
             t = np.linspace(0.02, 0.98, 38)
@@ -331,14 +363,22 @@ def add_features(scene, v, l, key):
             line(track(p), 0.00052, 13)
 
 
-def attach_groom(out, scene, v, l, key):
+@lru_cache(maxsize=3)
+def groom_source(groom):
+    with Image.open(ROOT / "grooms" / (groom + ".png")) as image:
+        texture = np.array(image.convert("RGBA"))
+    with np.load(ROOT / "grooms" / (groom + ".npz"), allow_pickle=False) as data:
+        return texture, {k: data[k] for k in ("v", "f", "uv")}
+
+
+def attach_groom(out, scene, v, l, key, textures=None, geometry=None):
     fit = stream(key, "haircut")
     groom = l["cut"]
-    # Declare the texture as RGB colour + alpha to Blender. A two-channel
-    # PNG is interpreted differently by OCIO, despite equal decoded pixels.
-    with Image.open(ROOT / "grooms" / (groom + ".png")) as texture:
-        texture.convert("RGBA").save(out / "groom.png", compress_level=1)
-    gr = np.load(ROOT / "grooms" / f"{groom}.npz")
+    texture, gr = groom_source(groom)
+    if textures is None:
+        Image.fromarray(texture).save(out / "groom.png", compress_level=1)
+    else:
+        textures["groom"] = texture
     p = gr["v"].copy()
     # Keep the scalp registration, vary the sweep and fall of the free ends.
     handedness = fit.choice([-1, 1])
@@ -392,10 +432,27 @@ def attach_groom(out, scene, v, l, key):
     from .locks import add_locks
 
     add_locks(scene, posed, faces_hair, gr["uv"], scalp, groom, key)
-    np.savez(out / "hair.npz", v=posed, f=faces_hair, uv=gr["uv"], density=scalp)
+    hair = dict(v=posed, f=faces_hair, uv=gr["uv"], density=scalp)
+    if geometry is None:
+        np.savez(out / "hair.npz", **hair)
+    else:
+        geometry["hair"] = hair
 
 
-def prepare(out, key, age, sex, kit, spec=None, anatomy=None):
+def prepare(
+    out,
+    key,
+    age,
+    sex,
+    kit,
+    spec=None,
+    anatomy=None,
+    *,
+    native=False,
+    textures=None,
+    geometry=None,
+    legacy_identity=None,
+):
     out.mkdir(parents=True, exist_ok=True)
     l = look(key, age, sex)
     if spec is not None:
@@ -414,10 +471,35 @@ def prepare(out, key, age, sex, kit, spec=None, anatomy=None):
         with np.load(anatomy, allow_pickle=False) as stored:
             base, beta, v = (stored[k] for k in ("base", "beta", "posed"))
     else:
-        base, beta = identity(key, age, sex, spec["beta"] if spec else None, revision)
-        v = portrait_expression(base, key)
+        if legacy_identity is not None:
+            # Recover exact fingerprints for an archived recipe even if the player
+            # moved only the SQLite save and left the original disk cache behind.
+            base, beta = legacy_identity
+        elif native and spec is not None and "camera_x" in l:
+            from backend import _portrait_native
+
+            beta = np.asarray(spec["beta"], dtype=float)
+            ageing = (
+                stream(key, "soft-tissue-age").uniform(0.82, 1.18)
+                if revision >= 2
+                else 0
+            )
+            from .anatomy import DIRECTIONS
+
+            base = _portrait_native.shape(REST, DIRECTIONS, beta, age, ageing)
+        else:
+            base, beta = identity(
+                key, age, sex, spec["beta"] if spec else None, revision
+            )
+        v = portrait_expression(base, key, native=native and legacy_identity is None)
         if anatomy is not None:
-            np.savez_compressed(out / "geometry.npz", base=base, beta=beta, posed=v)
+            np.savez_compressed(
+                out / "geometry.npz",
+                base=base,
+                beta=beta,
+                posed=v,
+                **({"camera_x": l["camera_x"]} if "camera_x" in l else {}),
+            )
     scene = Scene()
     add_head(scene, v, KITS[kit][3], l.get("fit"))
     add_kit(scene, v, l, KITS[kit][3])
@@ -427,12 +509,15 @@ def prepare(out, key, age, sex, kit, spec=None, anatomy=None):
     groom = l["cut"]
     grow(scene, v, l, key, scalp=True)
     if groom not in CLOSE:
-        attach_groom(out, scene, v, l, key)
+        attach_groom(out, scene, v, l, key, textures, geometry)
     if l["beard"] != "clean":
         grow(scene, v, l, key, scalp=False)
     points, faces, mat, rest, tones = scene.pack()
-    texture_files(out, l, key, base)
-    cloth_map(out, kit)
+    texture_files(out, l, key, base, textures)
+    if textures is None:
+        cloth_map(out, kit)
+    else:
+        textures["cloth"], textures["drape"] = cloth_textures(kit)
     tri = v[FACES]
     n = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
     vn = np.zeros_like(v)
@@ -446,8 +531,7 @@ def prepare(out, key, age, sex, kit, spec=None, anatomy=None):
     lighting[skin] = np.clip(
         (planar @ np.array([-0.56, 0.53, 0.63]) + 0.65) / 1.65, 0, 1
     )
-    np.savez(
-        out / "scene.npz",
+    body = dict(
         v=points,
         f=faces,
         mat=mat,
@@ -457,6 +541,10 @@ def prepare(out, key, age, sex, kit, spec=None, anatomy=None):
         scalp=scalp_field(rest, l).astype("f"),
         beard=beard_field(rest, l["beard"]).astype("f"),
     )
+    if geometry is None:
+        np.savez(out / "scene.npz", **body)
+    else:
+        geometry["body"] = body
     meta = dict(
         id=key,
         age=age,
@@ -500,7 +588,7 @@ def prepare(out, key, age, sex, kit, spec=None, anatomy=None):
     return meta
 
 
-def cloth_map(out, kit):
+def cloth_images(kit):
     pri, sec, trim, cut = KITS[kit]
     yy, xx = np.mgrid[0:768, 0:1024]
     x = (xx / 1023 - 0.5) * 0.60
@@ -563,9 +651,7 @@ def cloth_map(out, kit):
         c[shield & (abs(bx) < 0.56) & (by < 0.43) & (by > -0.74 + abs(bx) * 0.56)] = pri
 
     relief += 0.44 * np.exp(-(((abs(x) - (0.07 + (-y - 0.14) * 2.1)) / 0.009) ** 2))
-    Image.fromarray(np.uint8(np.clip(0.75 - 0.58 * relief, 0, 1) * 255)).save(
-        out / "drape.png"
-    )
+    drape = Image.fromarray(np.uint8(np.clip(0.75 - 0.58 * relief, 0, 1) * 255))
     cloth = Image.fromarray(np.uint8(c.clip(0, 255)))
     if kit not in ("free", "crew", "v", "polo", "jacket"):
         # Embroidered club initials and a compact, legible athletic wordmark.
@@ -601,4 +687,15 @@ def cloth_map(out, kit):
                 ],
                 fill=tuple(trim),
             )
+    return cloth, drape
+
+
+@lru_cache(maxsize=4)
+def cloth_textures(kit):
+    return tuple(np.asarray(im.convert("RGBA")) for im in cloth_images(kit))
+
+
+def cloth_map(out, kit):
+    cloth, drape = cloth_images(kit)
     cloth.save(out / "cloth.png")
+    drape.save(out / "drape.png")

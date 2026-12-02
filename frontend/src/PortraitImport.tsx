@@ -144,7 +144,7 @@ export function PortraitImport({
         </p>
         {status?.studio && <p role="status">{status.studio.available ?
           `FLAME · готово ${status.studio.ready}, в очереди ${status.studio.queued}, ошибок ${status.studio.failed}` :
-          "Для рендера установите Blender 4.3.2 на домашнем сервере. Готовые портреты доступны из кэша."}</p>}
+          "На сервере недоступен нативный модуль портретов. Готовые портреты доступны из кэша."}</p>}
         <label>
           Личный пакет портретов (.esportraits)
           <input

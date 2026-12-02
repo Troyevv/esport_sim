@@ -21,16 +21,37 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install -r requirements-native.txt -c requirements-test.txt pytest numpy embreex
+      - run: python -m pip install -r requirements-native.txt -r requirements-test.txt
       - run: python -m tools.build_native
       - run: python -c "from backend import _match_native"
-      - run: python -m pytest -q tests/test_native_navigation.py tests/test_native_rays.py tests/test_native_physics.py tests/test_native_match_state.py
+      - run: python -m pytest -q tests/test_native_navigation.py tests/test_native_rays.py tests/test_native_physics.py tests/test_native_match_state.py tests/test_native_portrait_runtime.py
+      - run: python -m tools.check_native_portrait_platforms build/portrait-compat
+      - uses: actions/upload-artifact@v4
+        with:
+          name: portrait-${{ matrix.os }}
+          path: |
+            build/portrait-compat/person-*.png
+            build/portrait-compat/views.json
       - name: Check native ownership and arithmetic under sanitizers
         if: runner.os == 'Linux'
         run: |
           cmake -S native -B build/sanitizers -Dpybind11_DIR="$(python -m pybind11 --cmakedir)" -DNAV_SANITIZERS=ON -DEMBREE_TEST_LIBRARY="$(python -c 'from backend.cs2_rays import _library_path; print(_library_path())')"
           cmake --build build/sanitizers --target check_navigation check_rays check_state
           ctest --test-dir build/sanitizers --output-on-failure --repeat until-fail:5
+  portrait-portability:
+    runs-on: ubuntu-24.04
+    needs: native
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: portrait-*
+          path: build/portrait-platforms
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -c requirements-test.txt numpy pillow
+      - run: python -m tools.check_native_portrait_platforms build/portrait-platforms/portrait-ubuntu-24.04 --against build/portrait-platforms/portrait-windows-2022
   backend:
     runs-on: ubuntu-24.04
     steps:
@@ -42,7 +63,6 @@ jobs:
           cache-dependency-path: requirements-test.txt
       - run: python -m pip install -r requirements-test.txt -r requirements-native.txt
       - run: python -m tools.build_native
-      - run: python -m tools.ci_blender
       - run: python -m pytest -q
       - run: python -m backend.headless --seed 42 --ticks 1200
   browser:
@@ -65,8 +85,6 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: python -m pip install -r requirements-test.txt -r requirements-native.txt
       - run: python -m tools.build_native
-      - name: Install local CPU portrait renderer
-        run: python -m tools.ci_blender
       - working-directory: frontend
         run: |
           npm ci

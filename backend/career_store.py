@@ -450,7 +450,8 @@ class CareerStore:
                 pending = attention.blockers(c, pack, state["world"])
                 require(isinstance(value, dict) and e["id"] == value.get("fixture") and len(pending) == 1 and pending[0]["action"] == "play", "Обновите календарь и разрешите обязательные решения")
                 game = career.initial(pack, c, e, detailed=False)
-                self.record(c, career.simulate(game))
+                with self.store.portraits.flame.process.simulation():
+                    self.record(c, career.simulate(game))
                 self.save(state, "auto")
             elif kind == "career-play":
                 e = c["queue"][0]
@@ -640,7 +641,8 @@ class CareerStore:
                         _, next_game = self.work(state)
                         if next_game is None:
                             break
-                        self.record(c, career.simulate(next_game))
+                        with self.store.portraits.flame.process.simulation():
+                            self.record(c, career.simulate(next_game))
             if not error and not c["progress"] and state["world"]["version"] == 1:
                 forecast.note_upcoming(c, self.pack(c["source"]))
             state["sequence"] += 1
