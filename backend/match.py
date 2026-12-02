@@ -235,7 +235,7 @@ def play_map(w):
     native_match_state.play_map(w)
 
 
-def project(w, view="full"):
+def project(w, view="full", *, observer_club=None):
     from . import native_match_state
     space=cs2_maps.for_match(w)
     if view not in ("full", "T", "CT"):
@@ -282,6 +282,8 @@ def project(w, view="full"):
             knowledge=list(a["knowledge"].values()) if friendly else [],
         )
         if friendly:
+            if space and "lastShot" in a and "reloadAt" in a:
+                marker["poseV1"] = {"lastShot": a["lastShot"], "reloadUntil": a["reloadAt"]}
             primary, secondary = match_inventory.slots(a) if a["hp"] else (None, None)
             marker.update(primary=primary, secondary=secondary)
             marker.update(
@@ -426,6 +428,17 @@ def project(w, view="full"):
     if w["phase"] == "finished":
         from . import performance, series
         completed["award"] = performance.award([series.map_result(w)], w["winnerTeamId"])
+    def round_history(row):
+        side = view
+        if observer_club is not None:
+            winning_side = row["side"]
+            side = winning_side if row["winnerTeamId"] == observer_club else ("CT" if winning_side == "T" else "T")
+        reveal = view == "full" or (observer_club is None and w["phase"] == "finished")
+        history = dict(row, economy={k: v for k, v in row["economy"].items() if reveal or k == side})
+        if not reveal and row.get("tactic", {}).get("side") != side:
+            history.pop("tactic", None)
+        return history
+
     return dict(
         seed=w["seed"],
         tick=w["tick"],
@@ -433,6 +446,7 @@ def project(w, view="full"):
         map=space.descriptor if space else MAP,
         agents=agents,
         view=view,
+        **({"observerClub": observer_club} if observer_club is not None else {}),
         events=journal[-48:],
         match=dict(
             rules=w["rules"],
@@ -473,23 +487,7 @@ def project(w, view="full"):
             winnerTeamId=w["winnerTeamId"],
             **completed,
             **bench_view,
-            history=[
-                dict(
-                    {
-                        k: v
-                        for k, v in h.items()
-                        if k != "tactic"
-                        or view in ("full", v["side"])
-                        or w["phase"] == "finished"
-                    },
-                    economy={
-                        s: v
-                        for s, v in h["economy"].items()
-                        if view in ("full", s) or w["phase"] == "finished"
-                    },
-                )
-                for h in w["history"]
-            ],
+            history=[round_history(h) for h in w["history"]],
             stats=stats,
             bomb=public_bomb,
             resolution=(

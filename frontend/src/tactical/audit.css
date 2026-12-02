@@ -1,0 +1,285 @@
+.episode-screen {
+  --mx-line: #353b41;
+  --mx-text: #eef0f1;
+  --mx-green: #b4d988;
+  color: var(--mx-text);
+  background: #121417;
+  max-width: 1180px;
+  margin: auto;
+  padding: clamp(10px, 2vw, 24px);
+  font:
+    14px/1.45 Manrope,
+    Arial,
+    sans-serif;
+}
+.episode-title,
+.episode-stage > header,
+.episode-options,
+.episode-transport,
+.episode-time,
+.episode-jump {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.episode-title {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.episode-title small,
+.episode-time small,
+.episode-audit > summary span {
+  font:
+    11px/1.5 "IBM Plex Mono",
+    monospace;
+  color: #a6adb2;
+}
+.episode-title small {
+  color: #b4d988;
+  letter-spacing: 0.15em;
+}
+.episode-title h1 {
+  font:
+    600 clamp(24px, 3vw, 34px) / 1.1 Oswald,
+    "Arial Narrow",
+    sans-serif;
+  margin: 2px 0;
+}
+.episode-screen button,
+.episode-screen select,
+.episode-file {
+  min-height: 36px;
+  color: #eff0ef;
+  background: #202428;
+  border: 1px solid #393e45;
+  border-radius: 4px;
+  padding: 5px 10px;
+  font: inherit;
+  cursor: pointer;
+}
+.episode-screen button:disabled,
+.episode-screen select:disabled {
+  opacity: 0.55;
+}
+.episode-file input {
+  display: block;
+  max-width: 200px;
+  font-size: 12px;
+}
+.episode-score {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(12px, 4vw, 48px);
+  background: #191d21;
+  border: 1px solid #34393e;
+  border-radius: 4px;
+  padding: 8px;
+  text-align: center;
+}
+.episode-score > b {
+  flex: 1;
+  font:
+    600 clamp(15px, 2.4vw, 26px) / 1.15 Oswald,
+    "Arial Narrow",
+    sans-serif;
+}
+.episode-score > b:first-child {
+  color: #c3df9e;
+}
+.episode-score > b:last-child {
+  color: #efa16c;
+}
+.episode-score > strong {
+  font:
+    700 clamp(20px, 3vw, 32px) / 1.1 "IBM Plex Mono",
+    monospace;
+}
+.episode-score i {
+  color: #737b83;
+  font-style: normal;
+}
+.episode-stage {
+  border: 1px solid #353b41;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #171b20;
+  margin: 10px 0;
+}
+.episode-stage > header {
+  padding: 5px 10px;
+}
+.episode-stage > header strong {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font:
+    600 19px Oswald,
+    sans-serif;
+}
+.episode-stage > header span {
+  font-size: 12px;
+  color: #aeb5b6;
+}
+.episode-stage > header select {
+  margin-left: auto;
+}
+.episode-map {
+  height: clamp(330px, 64dvh, 780px);
+  position: relative;
+  background: #14191c;
+}
+.episode-map > .sim-radar,
+.episode-map .sim-radar-viewport {
+  height: 100%;
+}
+.episode-stage > header .sim-radar-tools {
+  position: static;
+}
+.episode-player {
+  padding: 9px 14px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px 12px;
+  border-top: 1px solid #3c4248;
+}
+.episode-time {
+  grid-column: 1/-1;
+  font:
+    13px "IBM Plex Mono",
+    monospace;
+}
+.episode-time span {
+  color: #989fa5;
+}
+.episode-time small {
+  margin-left: auto;
+}
+.episode-player input[type="range"] {
+  grid-column: 1/-1;
+  width: 100%;
+  margin: 0;
+  accent-color: #b4d988;
+}
+.episode-transport button {
+  min-width: 36px;
+}
+.episode-transport .episode-play {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #b4d988;
+  color: #20271b;
+  font-weight: 700;
+}
+.episode-jump {
+  min-width: 0;
+}
+.episode-jump select {
+  max-width: 260px;
+  min-width: 0;
+}
+.episode-options {
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.episode-options label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.episode-options > button {
+  margin-left: auto;
+}
+.episode-options input {
+  accent-color: #b4d988;
+}
+.episode-audit {
+  margin-top: 12px;
+  border: 1px solid #353b41;
+  border-radius: 4px;
+  background: #191d21;
+}
+.episode-audit summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-weight: 600;
+}
+.episode-audit > summary span {
+  float: right;
+}
+.episode-audit > div {
+  padding: 0 14px 12px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.episode-audit p {
+  margin: 3px 0;
+}
+.episode-audit pre {
+  max-height: 240px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.episode-audit details {
+  min-width: 0;
+  border-top: 1px solid #34393e;
+}
+@media (max-width: 650px) {
+  .episode-screen {
+    padding: 8px;
+  }
+  .episode-title {
+    margin-bottom: 6px;
+  }
+  .episode-map {
+    height: clamp(320px, 47dvh, 560px);
+  }
+  .episode-player {
+    padding: 8px;
+    grid-template-columns: 1fr;
+  }
+  .episode-jump select {
+    max-width: none;
+    flex: 1;
+  }
+  .episode-transport {
+    justify-content: center;
+  }
+  .episode-audit > div {
+    grid-template-columns: 1fr;
+  }
+  .episode-options > button {
+    margin: 0;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .episode-title h1 {
+    font-size: 20px;
+  }
+  .episode-title small {
+    display: none;
+  }
+  .episode-screen {
+    padding: 6px;
+  }
+  .episode-map {
+    height: 66dvh;
+    min-height: 200px;
+  }
+  .episode-score {
+    padding: 4px;
+  }
+  .episode-stage {
+    margin: 5px 0;
+  }
+}
+@media (pointer: coarse) {
+  .episode-screen button,
+  .episode-screen select {
+    min-height: 44px;
+  }
+}

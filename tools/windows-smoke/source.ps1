@@ -46,6 +46,8 @@ try {
     $before = @(Stamps)
     $origin = "http://127.0.0.1:$($initial.port)"
     if ($initial.port -eq 8765) { throw 'Expected fallback port' }
+    python tools/windows-smoke/pr97_cold.py $origin BAT $env:LOCALAPPDATA de_mirage de_train
+    if ($LASTEXITCODE) { throw "BAT cold package probe failed" }
     node frontend/e2e/windows-launch.mjs $origin
     if ($LASTEXITCODE) { throw 'BAT browser regression failed' }
     $state = Invoke-RestMethod "$origin/api/state"
@@ -79,6 +81,8 @@ try {
     $limit = [DateTime]::UtcNow.AddSeconds(30)
     while (!(Test-Path $descriptor) -and [DateTime]::UtcNow -lt $limit) { Start-Sleep -Milliseconds 100 }
     $owner = Instance
+    python tools/windows-smoke/pr97_cold.py "http://127.0.0.1:$($owner.port)" EXE $env:LOCALAPPDATA de_nuke de_inferno
+    if ($LASTEXITCODE) { throw "EXE cold package probe failed" }
     $state = Invoke-RestMethod "http://127.0.0.1:$($owner.port)/api/state"
     if (!$state.hasSave -or $state.context -ne ($body | ConvertFrom-Json).context) { throw 'EXE did not recover the source save' }
     Batch 'start'

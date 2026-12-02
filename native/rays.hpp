@@ -17,9 +17,10 @@ using Face = std::array<std::int32_t, 3>;
 class TriangleScene {
 public:
     TriangleScene(const std::filesystem::path& library, std::vector<Vertex> vertices,
-                  const std::vector<Face>& faces, const std::vector<std::uint8_t>& masks);
+                  const std::vector<Face>& faces, const std::vector<std::uint8_t>& masks, bool portable_isa = true);
     ~TriangleScene();
     std::size_t face_count() const;
+    bool blocked(RTCRay ray) const;
     void intersect(std::span<RTCRayHit> rays) const;
 
 private:

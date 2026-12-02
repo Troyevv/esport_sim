@@ -115,35 +115,8 @@ def add_kit(scene, v, look, cut):
     top_y += fit.get("collar", 0) * 0.001 + fit.get("tilt", 0) * 0.0007 * sn
 
     def neck_ring(ys):
-        tris = v[FACES[FACES[:, 0] < 3931]]
-        pts = []
-        for angle, y in zip(ang, ys):
-            direction = np.array([np.sin(angle), np.cos(angle)])
-            origin = np.array([0, -0.059])
-            hits = []
-            intersects = (tris[:, :, 1].min(1) <= y) & (tris[:, :, 1].max(1) > y)
-            sub = tris[intersects]
-            edgepoints = [[] for _ in range(len(sub))]
-            for i in range(3):
-                a, b = sub[:, i], sub[:, (i + 1) % 3]
-                rows = np.where((a[:, 1] > y) != (b[:, 1] > y))[0]
-                for j in rows:
-                    q = a[j] + (b[j] - a[j]) * (y - a[j, 1]) / (b[j, 1] - a[j, 1])
-                    edgepoints[j].append(q[[0, 2]] - origin)
-            for pair in edgepoints:
-                if len(pair) != 2:
-                    continue
-                a, b = pair
-                qa = a[0] * direction[1] - a[1] * direction[0]
-                qb = b[0] * direction[1] - b[1] * direction[0]
-                if qa * qb > 0 or abs(qa - qb) < 1e-9:
-                    continue
-                hit = (a + (b - a) * qa / (qa - qb)) @ direction
-                if hit > 0:
-                    hits.append(hit)
-            r = max(hits, default=0.063) + 0.0018
-            pts.append([direction[0] * r, y, origin[1] + direction[1] * r])
-        return np.array(pts)
+        from backend._portrait_native import collar_ring
+        return collar_ring(v, FACES, ys, sn, cs)
 
     inner = neck_ring(top_y)
     width = look["width"] * (1 + fit.get("shoulders", 0) * 0.01)

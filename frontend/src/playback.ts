@@ -1,7 +1,7 @@
 import type { Agent, RadarMap } from "./Radar";
 import type { Frame } from "./session";
 
-export type Pose = Pick<Agent, "x" | "y" | "z" | "heading">;
+export type Pose = Pick<Agent, "x" | "y" | "z" | "heading" | "motionV1">;
 type Control = { x: number; y: number };
 type Key = Pose & {
   at: number;
@@ -40,7 +40,7 @@ function clearSegment(a: Pose, b: Pose, walls: RadarMap["walls"]) {
 }
 
 function key(p: Pose, at: number, blend: boolean): Key {
-  return { x: p.x, y: p.y, z:p.z, heading: p.heading, at, blend };
+  return { x: p.x, y: p.y, z:p.z, heading: p.heading, motionV1: p.motionV1, at, blend };
 }
 
 function cubic(a: number, c1: number, c2: number, b: number, t: number) {
@@ -104,9 +104,15 @@ function roundCorner(keys: Key[], cursor: number, map: RadarMap) {
   b.curve = { c1, c2, lengths };
 }
 
+export type PresentationClock = {
+  displayTick(now:number):number;
+  displayWorld():Frame["world"]|undefined;
+  sample(id:string,now:number):Pose;
+  has(id:string):boolean;
+};
 export class RadarPlayback {
   private tracks = new Map<string, Track>();
-  private timeline: { at: number; tick: number }[] = [];
+  private timeline: { at: number; tick: number; world: Frame["world"] }[] = [];
   private last?: Frame;
   private online = false;
   private received = 0;
@@ -204,7 +210,7 @@ export class RadarPlayback {
     if (!bridge) this.timeline.length = 0;
     while (this.timeline.length > 1 && this.timeline[1].at <= this.cursor)
       this.timeline.shift();
-    this.timeline.push({ at: end, tick: world.tick });
+    this.timeline.push({ at: end, tick: world.tick, world });
     const visible = new Set(world.agents.map((a) => a.id));
     for (const id of this.tracks.keys())
       if (!visible.has(id)) this.tracks.delete(id);
@@ -229,7 +235,7 @@ export class RadarPlayback {
         track.keys.shift();
       for (let i = 1; i <= ticks; i++) {
         const s = i < ticks ? samples![i] : null;
-        const pose = s ? { x: s[0], y: s[1], heading: s[2], z:s[3] } : agent;
+        const pose = s ? { x: s[0], y: s[1], heading: s[2], z:s[3], motionV1: batch?.statesV1?.[agent.id]?.[i] } : agent;
         const previous = track.keys[track.keys.length - 1];
         track.keys.push(
           key(
@@ -256,6 +262,12 @@ export class RadarPlayback {
     return a.tick + (b.tick - a.tick) * (this.cursor - a.at) / (b.at - a.at);
   }
 
+  // Discrete actions use the same confirmed interval as interpolated positions.
+  displayWorld() {
+    if (!this.last?.running || !this.online || this.last.speed > 8) return this.last?.world;
+    return this.timeline[0]?.world;
+  }
+
   has(id: string) {
     return this.tracks.has(id);
   }
@@ -267,6 +279,7 @@ export class RadarPlayback {
     while (keys.length > 1 && keys[1].at <= this.cursor) keys.shift();
     const [a, b] = keys;
     const t = b?.blend ? Math.max(0, (this.cursor - a.at) / (b.at - a.at)) : 0;
+    pose.motionV1 = a.motionV1;
     pose.x = t ? a.x + (b.x - a.x) * t : a.x;
     pose.z = t && a.z !== undefined && b.z !== undefined ? a.z + (b.z-a.z)*t : a.z;
     pose.y = t ? a.y + (b.y - a.y) * t : a.y;

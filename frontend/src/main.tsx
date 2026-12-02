@@ -569,4 +569,8 @@ function App() {
     </RouteBoundary>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+const Audit = lazy(() => import("./tactical/Audit"));
+createRoot(document.getElementById("root")!).render(
+  new URLSearchParams(location.search).get("screen")==="tactical-audit"
+    ? <RouteBoundary><Audit/></RouteBoundary> : <App/>
+);

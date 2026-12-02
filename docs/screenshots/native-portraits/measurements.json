@@ -1,0 +1,1874 @@
+[
+  {
+    "index": 0,
+    "seed": [
+      "steam-76561198106046624",
+      22,
+      "M"
+    ],
+    "name": "Feb",
+    "cut": "crew",
+    "source": "players",
+    "groom": "sonntag78_junglebook_hair",
+    "threads": 4,
+    "native_s": 3.217576540002483,
+    "plate_s": 3.12233301300148,
+    "cycles_plate_s": 10.693513327998517,
+    "face_ssim": 0.9511182308197021,
+    "face_rgb_mae": 3.2684526443481445
+  },
+  {
+    "index": 1,
+    "seed": [
+      "steam-76561198143428757",
+      21,
+      "F"
+    ],
+    "name": "Mingovi",
+    "cut": "v",
+    "source": "players",
+    "groom": "toigo_blunt_bob",
+    "threads": 4,
+    "native_s": 2.0525095100019826,
+    "plate_s": 1.9556203550018836,
+    "cycles_plate_s": 8.172019454999827,
+    "face_ssim": 0.9610112905502319,
+    "face_rgb_mae": 2.420450210571289
+  },
+  {
+    "index": 2,
+    "seed": [
+      "steam-76561197981938836",
+      20,
+      "M"
+    ],
+    "name": "Sidivo",
+    "cut": "polo",
+    "source": "players",
+    "groom": "long01",
+    "threads": 4,
+    "native_s": 2.015761807997478,
+    "plate_s": 1.9235899229970528,
+    "cycles_plate_s": 9.29623792199709,
+    "face_ssim": 0.951702356338501,
+    "face_rgb_mae": 2.735246419906616
+  },
+  {
+    "index": 3,
+    "seed": [
+      "p-4ead6361588f2dcf942d",
+      21,
+      "M"
+    ],
+    "name": "MarKE",
+    "cut": "crew",
+    "source": "players",
+    "groom": "temple_fade",
+    "threads": 4,
+    "native_s": 1.2689629930027877,
+    "plate_s": 1.1894203909978387,
+    "cycles_plate_s": 7.233737430004112,
+    "face_ssim": 0.9567245244979858,
+    "face_rgb_mae": 2.2257068157196045
+  },
+  {
+    "index": 4,
+    "seed": [
+      "steam-76561198882807602",
+      24,
+      "F"
+    ],
+    "name": "calamity",
+    "cut": "v",
+    "source": "players",
+    "groom": "toigo_curled_under_bob",
+    "threads": 4,
+    "native_s": 1.4395603410011972,
+    "plate_s": 1.3604504710019683,
+    "cycles_plate_s": 7.21822867100127,
+    "face_ssim": 0.9657865166664124,
+    "face_rgb_mae": 2.645327568054199
+  },
+  {
+    "index": 5,
+    "seed": [
+      "steam-76561197995997394",
+      24,
+      "M"
+    ],
+    "name": "Gauthierlele",
+    "cut": "polo",
+    "source": "players",
+    "groom": "long01",
+    "threads": 4,
+    "native_s": 1.8576321490036207,
+    "plate_s": 1.7669658860031632,
+    "cycles_plate_s": 10.114803583994217,
+    "face_ssim": 0.9520902037620544,
+    "face_rgb_mae": 2.4508888721466064
+  },
+  {
+    "index": 6,
+    "seed": [
+      "steam-76561198802518690",
+      22,
+      "M"
+    ],
+    "name": "dan4o",
+    "cut": "crew",
+    "source": "players",
+    "groom": "short03",
+    "threads": 4,
+    "native_s": 1.6974230819978402,
+    "plate_s": 1.617733318998944,
+    "cycles_plate_s": 8.225803574001475,
+    "face_ssim": 0.9576095342636108,
+    "face_rgb_mae": 2.7749364376068115
+  },
+  {
+    "index": 7,
+    "seed": [
+      "steam-76561198360407641",
+      21,
+      "M"
+    ],
+    "name": "Jee",
+    "cut": "v",
+    "source": "players",
+    "groom": "short04",
+    "threads": 4,
+    "native_s": 1.834511590997863,
+    "plate_s": 1.752681712001504,
+    "cycles_plate_s": 7.434934286000498,
+    "face_ssim": 0.9464413523674011,
+    "face_rgb_mae": 2.768207311630249
+  },
+  {
+    "index": 8,
+    "seed": [
+      "steam-76561199114085239",
+      23,
+      "M"
+    ],
+    "name": "Ayteel",
+    "cut": "polo",
+    "source": "players",
+    "groom": "crew_fade",
+    "threads": 4,
+    "native_s": 1.8049537970000529,
+    "plate_s": 1.7280978209964815,
+    "cycles_plate_s": 7.40316958999756,
+    "face_ssim": 0.9322546124458313,
+    "face_rgb_mae": 2.6748688220977783
+  },
+  {
+    "index": 9,
+    "seed": [
+      "steam-76561198237579884",
+      21,
+      "M"
+    ],
+    "name": "MattyMyimb",
+    "cut": "crew",
+    "source": "players",
+    "groom": "short04",
+    "threads": 4,
+    "native_s": 2.19572505200631,
+    "plate_s": 2.0906299670023145,
+    "cycles_plate_s": 7.982832101995882,
+    "face_ssim": 0.9578611850738525,
+    "face_rgb_mae": 2.447570562362671
+  },
+  {
+    "index": 10,
+    "seed": [
+      "steam-76561198399476632",
+      23,
+      "M"
+    ],
+    "name": "Viggo",
+    "cut": "v",
+    "source": "players",
+    "groom": "short01",
+    "threads": 4,
+    "native_s": 2.1777948110029683,
+    "plate_s": 2.078083455002343,
+    "cycles_plate_s": 7.850924445003329,
+    "face_ssim": 0.9588735699653625,
+    "face_rgb_mae": 2.5013458728790283
+  },
+  {
+    "index": 11,
+    "seed": [
+      "steam-76561198072040762",
+      22,
+      "M"
+    ],
+    "name": "micro",
+    "cut": "polo",
+    "source": "players",
+    "groom": "short04",
+    "threads": 4,
+    "native_s": 1.9616989819987793,
+    "plate_s": 1.8615852189977886,
+    "cycles_plate_s": 7.408275109002716,
+    "face_ssim": 0.965795636177063,
+    "face_rgb_mae": 2.3137378692626953
+  },
+  {
+    "index": 12,
+    "seed": [
+      "steam-76561198153327815",
+      26,
+      "M"
+    ],
+    "name": "magichien",
+    "cut": "crew",
+    "source": "players",
+    "groom": "short02",
+    "threads": 4,
+    "native_s": 1.9836673449972295,
+    "plate_s": 1.8800891639984911,
+    "cycles_plate_s": 7.696898317000887,
+    "face_ssim": 0.9350237250328064,
+    "face_rgb_mae": 3.668825149536133
+  },
+  {
+    "index": 13,
+    "seed": [
+      "steam-76561198228964552",
+      24,
+      "M"
+    ],
+    "name": "snapy",
+    "cut": "v",
+    "source": "players",
+    "groom": "toigo_inverted_bob_with_bangs",
+    "threads": 4,
+    "native_s": 2.134024316997966,
+    "plate_s": 2.005233808995399,
+    "cycles_plate_s": 7.500808701995993,
+    "face_ssim": 0.9581982493400574,
+    "face_rgb_mae": 3.1477653980255127
+  },
+  {
+    "index": 14,
+    "seed": [
+      "steam-76561198432053174",
+      22,
+      "F"
+    ],
+    "name": "Junyme",
+    "cut": "polo",
+    "source": "players",
+    "groom": "temple_fade",
+    "threads": 4,
+    "native_s": 1.3891076709987829,
+    "plate_s": 1.3086324739997508,
+    "cycles_plate_s": 9.735825456002203,
+    "face_ssim": 0.9571404457092285,
+    "face_rgb_mae": 1.7926867008209229
+  },
+  {
+    "index": 15,
+    "seed": [
+      "steam-76561198090734551",
+      22,
+      "M"
+    ],
+    "name": "jared",
+    "cut": "crew",
+    "source": "players",
+    "groom": "short04",
+    "threads": 4,
+    "native_s": 1.9034119339994504,
+    "plate_s": 1.8272374279986252,
+    "cycles_plate_s": 7.406715365999844,
+    "face_ssim": 0.962014377117157,
+    "face_rgb_mae": 2.4776620864868164
+  },
+  {
+    "index": 16,
+    "seed": [
+      "steam-76561198307171910",
+      20,
+      "M"
+    ],
+    "name": "decenty",
+    "cut": "v",
+    "source": "players",
+    "groom": "temple_fade",
+    "threads": 4,
+    "native_s": 1.736021991004236,
+    "plate_s": 1.627486230005161,
+    "cycles_plate_s": 6.796438673998637,
+    "face_ssim": 0.9464684128761292,
+    "face_rgb_mae": 2.3865160942077637
+  },
+  {
+    "index": 17,
+    "seed": [
+      "steam-76561198242772376",
+      22,
+      "F"
+    ],
+    "name": "Cher1on",
+    "cut": "polo",
+    "source": "players",
+    "groom": "bob01",
+    "threads": 3,
+    "native_s": 3.194333387997176,
+    "plate_s": 3.061898519998067,
+    "cycles_plate_s": 7.176053220995527,
+    "face_ssim": 0.9452521800994873,
+    "face_rgb_mae": 3.3231334686279297
+  },
+  {
+    "index": 18,
+    "seed": [
+      "steam-76561198203239207",
+      26,
+      "M"
+    ],
+    "name": "Chop",
+    "cut": "crew",
+    "source": "players",
+    "groom": "culturalibre_hair_01",
+    "threads": 3,
+    "native_s": 3.1732596889996785,
+    "plate_s": 3.077100528993469,
+    "cycles_plate_s": 10.66541922900069,
+    "face_ssim": 0.9603002667427063,
+    "face_rgb_mae": 2.4859066009521484
+  },
+  {
+    "index": 19,
+    "seed": [
+      "steam-76561198064513755",
+      19,
+      "M"
+    ],
+    "name": "j3nni",
+    "cut": "v",
+    "source": "players",
+    "groom": "temple_fade",
+    "threads": 4,
+    "native_s": 1.3591955700030667,
+    "plate_s": 1.278318582000793,
+    "cycles_plate_s": 6.893902518997493,
+    "face_ssim": 0.9512075781822205,
+    "face_rgb_mae": 2.222304105758667
+  },
+  {
+    "index": 20,
+    "seed": [
+      "steam-76561198366108712",
+      26,
+      "M"
+    ],
+    "name": "vanessa",
+    "cut": "polo",
+    "source": "players",
+    "groom": "temple_fade",
+    "threads": 4,
+    "native_s": 1.827872417998151,
+    "plate_s": 1.7298038459994132,
+    "cycles_plate_s": 7.003922812997189,
+    "face_ssim": 0.9560322761535645,
+    "face_rgb_mae": 2.2558066844940186
+  },
+  {
+    "index": 21,
+    "seed": [
+      "steam-76561197968389863",
+      23,
+      "M"
+    ],
+    "name": "adamS",
+    "cut": "crew",
+    "source": "players",
+    "groom": "short03",
+    "threads": 4,
+    "native_s": 2.128054394997889,
+    "plate_s": 2.043672261002939,
+    "cycles_plate_s": 7.698370894002437,
+    "face_ssim": 0.9592970609664917,
+    "face_rgb_mae": 2.640502691268921
+  },
+  {
+    "index": 22,
+    "seed": [
+      "p-2038b3b77348cea25645",
+      23,
+      "F"
+    ],
+    "name": "robo",
+    "cut": "v",
+    "source": "players",
+    "groom": "toigo_curled_under_bob",
+    "threads": 4,
+    "native_s": 2.177688189003675,
+    "plate_s": 2.0903836530051194,
+    "cycles_plate_s": 7.208187027004897,
+    "face_ssim": 0.9548572301864624,
+    "face_rgb_mae": 2.679727554321289
+  },
+  {
+    "index": 23,
+    "seed": [
+      "steam-76561198077677671",
+      23,
+      "M"
+    ],
+    "name": "Prism",
+    "cut": "polo",
+    "source": "players",
+    "groom": "buzz",
+    "threads": 4,
+    "native_s": 1.596419330999197,
+    "plate_s": 1.5052737379955943,
+    "cycles_plate_s": 7.340692715995829,
+    "face_ssim": 0.939173698425293,
+    "face_rgb_mae": 2.464999198913574
+  },
+  {
+    "index": 24,
+    "seed": [
+      "steam-76561199188194908",
+      19,
+      "M"
+    ],
+    "name": "myline",
+    "cut": "crew",
+    "source": "players",
+    "groom": "short01",
+    "threads": 4,
+    "native_s": 2.4369593340015854,
+    "plate_s": 2.3528878139986773,
+    "cycles_plate_s": 7.431351229999564,
+    "face_ssim": 0.9467293620109558,
+    "face_rgb_mae": 2.691433906555176
+  },
+  {
+    "index": 25,
+    "seed": [
+      "steam-76561198218597455",
+      24,
+      "M"
+    ],
+    "name": "tomiko",
+    "cut": "v",
+    "source": "players",
+    "groom": "toigo_curled_under_bob",
+    "threads": 4,
+    "native_s": 2.0406783560029,
+    "plate_s": 1.9504656810022425,
+    "cycles_plate_s": 7.560463547000836,
+    "face_ssim": 0.9519376754760742,
+    "face_rgb_mae": 2.816835880279541
+  },
+  {
+    "index": 26,
+    "seed": [
+      "steam-76561198055958028",
+      24,
+      "M"
+    ],
+    "name": "-MagiiC",
+    "cut": "polo",
+    "source": "players",
+    "groom": "temple_fade",
+    "threads": 4,
+    "native_s": 1.5187817650003126,
+    "plate_s": 1.4321497800046927,
+    "cycles_plate_s": 6.438165535000735,
+    "face_ssim": 0.9618449211120605,
+    "face_rgb_mae": 2.162832260131836
+  },
+  {
+    "index": 27,
+    "seed": [
+      "steam-76561198084617411",
+      20,
+      "M"
+    ],
+    "name": "CoachParnell",
+    "cut": "crew",
+    "source": "players",
+    "groom": "short01",
+    "threads": 4,
+    "native_s": 1.7826348960006726,
+    "plate_s": 1.6844974599953275,
+    "cycles_plate_s": 6.972803851000208,
+    "face_ssim": 0.9560340642929077,
+    "face_rgb_mae": 2.6022684574127197
+  },
+  {
+    "index": 28,
+    "seed": [
+      "steam-76561198272032394",
+      22,
+      "M"
+    ],
+    "name": "decov9jse",
+    "cut": "v",
+    "source": "players",
+    "groom": "short04",
+    "threads": 4,
+    "native_s": 2.0202574060022016,
+    "plate_s": 1.946456412995758,
+    "cycles_plate_s": 7.404141213999537,
+    "face_ssim": 0.933713972568512,
+    "face_rgb_mae": 2.957897424697876
+  },
+  {
+    "index": 29,
+    "seed": [
+      "steam-76561198350362302",
+      24,
+      "M"
+    ],
+    "name": "r3salt",
+    "cut": "polo",
+    "source": "players",
+    "groom": "short01",
+    "threads": 4,
+    "native_s": 2.019777873996645,
+    "plate_s": 1.9393743139953585,
+    "cycles_plate_s": 8.328768806997687,
+    "face_ssim": 0.9516741037368774,
+    "face_rgb_mae": 2.3542323112487793
+  },
+  {
+    "index": 30,
+    "seed": [
+      "steam-76561198199263717",
+      23,
+      "M"
+    ],
+    "name": "Maison",
+    "cut": "crew",
+    "source": "players",
+    "groom": "temple_fade",
+    "threads": 4,
+    "native_s": 1.5838194640018628,
+    "plate_s": 1.502711930006626,
+    "cycles_plate_s": 7.331184848997509,
+    "face_ssim": 0.9248087406158447,
+    "face_rgb_mae": 2.895462989807129
+  },
+  {
+    "index": 31,
+    "seed": [
+      "steam-76561198141288112",
+      27,
+      "M"
+    ],
+    "name": "gejmzilla",
+    "cut": "v",
+    "source": "players",
+    "groom": "short01",
+    "threads": 4,
+    "native_s": 1.959179072000552,
+    "plate_s": 1.8750678950018482,
+    "cycles_plate_s": 7.565955753001617,
+    "face_ssim": 0.9652938842773438,
+    "face_rgb_mae": 2.191687822341919
+  },
+  {
+    "index": 32,
+    "seed": [
+      "steam-76561197960441165",
+      24,
+      "M"
+    ],
+    "name": "OCEAN",
+    "cut": "polo",
+    "source": "players",
+    "groom": "short01",
+    "threads": 4,
+    "native_s": 1.9478137080004672,
+    "plate_s": 1.864367485002731,
+    "cycles_plate_s": 7.177800835001108,
+    "face_ssim": 0.9581314325332642,
+    "face_rgb_mae": 2.440866708755493
+  },
+  {
+    "index": 33,
+    "seed": [
+      "steam-76561198121727349",
+      20,
+      "M"
+    ],
+    "name": "ItzMqss",
+    "cut": "crew",
+    "source": "players",
+    "groom": "culturalibre_hair_02",
+    "threads": 4,
+    "native_s": 2.02929743599816,
+    "plate_s": 1.9388508170013665,
+    "cycles_plate_s": 7.652862670998729,
+    "face_ssim": 0.9433720707893372,
+    "face_rgb_mae": 3.0001015663146973
+  },
+  {
+    "index": 34,
+    "seed": [
+      "steam-76561198048720735",
+      26,
+      "M"
+    ],
+    "name": "REDSTAR",
+    "cut": "v",
+    "source": "players",
+    "groom": "toigo_blunt_bob",
+    "threads": 4,
+    "native_s": 2.0610815230029402,
+    "plate_s": 1.9787163760047406,
+    "cycles_plate_s": 7.957927759998711,
+    "face_ssim": 0.95189368724823,
+    "face_rgb_mae": 2.731471061706543
+  },
+  {
+    "index": 35,
+    "seed": [
+      "steam-76561198997404820",
+      27,
+      "M"
+    ],
+    "name": "neight",
+    "cut": "polo",
+    "source": "players",
+    "groom": "short01",
+    "threads": 4,
+    "native_s": 1.6969095479944372,
+    "plate_s": 1.620411364994652,
+    "cycles_plate_s": 7.774908083003538,
+    "face_ssim": 0.9550325870513916,
+    "face_rgb_mae": 2.4165735244750977
+  },
+  {
+    "index": 36,
+    "seed": [
+      "steam-76561198295832408",
+      22,
+      "M"
+    ],
+    "name": "marie",
+    "cut": "crew",
+    "source": "players",
+    "groom": "afro01",
+    "threads": 4,
+    "native_s": 2.950819767000212,
+    "plate_s": 2.8704387539983145,
+    "cycles_plate_s": 9.321758443002182,
+    "face_ssim": 0.931428849697113,
+    "face_rgb_mae": 2.9404265880584717
+  },
+  {
+    "index": 37,
+    "seed": [
+      "steam-76561198339479432",
+      25,
+      "M"
+    ],
+    "name": "ammar",
+    "cut": "v",
+    "source": "players",
+    "groom": "cortu_straight_bangs",
+    "threads": 4,
+    "native_s": 3.165649559996382,
+    "plate_s": 3.077385452997987,
+    "cycles_plate_s": 7.517087213003833,
+    "face_ssim": 0.9467621445655823,
+    "face_rgb_mae": 3.072930335998535
+  },
+  {
+    "index": 38,
+    "seed": [
+      "steam-76561198872573876",
+      23,
+      "M"
+    ],
+    "name": "chengking",
+    "cut": "polo",
+    "source": "players",
+    "groom": "toigo_curled_under_bob",
+    "threads": 4,
+    "native_s": 2.4437176569990697,
+    "plate_s": 2.3642425910002203,
+    "cycles_plate_s": 7.543980892995023,
+    "face_ssim": 0.9583556056022644,
+    "face_rgb_mae": 2.6059250831604004
+  },
+  {
+    "index": 39,
+    "seed": [
+      "steam-76561198100798845",
+      23,
+      "M"
+    ],
+    "name": "ArtwOo",
+    "cut": "crew",
+    "source": "players",
+    "groom": "long01",
+    "threads": 4,
+    "native_s": 2.181596410002385,
+    "plate_s": 2.090553264002665,
+    "cycles_plate_s": 9.660011216001294,
+    "face_ssim": 0.9652460813522339,
+    "face_rgb_mae": 2.251481294631958
+  },
+  {
+    "index": 40,
+    "seed": [
+      "steam-76561198939861318",
+      21,
+      "F"
+    ],
+    "name": "nacho",
+    "cut": "v",
+    "source": "players",
+    "groom": "toigo_inverted_bob_with_bangs",
+    "threads": 4,
+    "native_s": 1.8865015330011374,
+    "plate_s": 1.8008972469979199,
+    "cycles_plate_s": 7.728522837001947,
+    "face_ssim": 0.9444952607154846,
+    "face_rgb_mae": 4.310716152191162
+  },
+  {
+    "index": 41,
+    "seed": [
+      "steam-76561198201554338",
+      26,
+      "M"
+    ],
+    "name": "Dutor",
+    "cut": "polo",
+    "source": "players",
+    "groom": "crew_fade",
+    "threads": 4,
+    "native_s": 1.6932790270002442,
+    "plate_s": 1.6059010419994593,
+    "cycles_plate_s": 6.736968830002297,
+    "face_ssim": 0.9343991875648499,
+    "face_rgb_mae": 2.7392330169677734
+  },
+  {
+    "index": 42,
+    "seed": [
+      "steam-76561198006379986",
+      22,
+      "M"
+    ],
+    "name": "Luken",
+    "cut": "crew",
+    "source": "players",
+    "groom": "culturalibre_hair_02",
+    "threads": 4,
+    "native_s": 2.0248597289973986,
+    "plate_s": 1.943847796996124,
+    "cycles_plate_s": 7.590637078006694,
+    "face_ssim": 0.9536347389221191,
+    "face_rgb_mae": 2.512620687484741
+  },
+  {
+    "index": 43,
+    "seed": [
+      "steam-76561198354631329",
+      24,
+      "F"
+    ],
+    "name": "Bza",
+    "cut": "v",
+    "source": "players",
+    "groom": "cortu_straight_bangs",
+    "threads": 4,
+    "native_s": 2.335462850998738,
+    "plate_s": 2.25741308999568,
+    "cycles_plate_s": 7.019819403998554,
+    "face_ssim": 0.9527539014816284,
+    "face_rgb_mae": 2.961418628692627
+  },
+  {
+    "index": 44,
+    "seed": [
+      "steam-76561198995880877",
+      21,
+      "M"
+    ],
+    "name": "zont1x",
+    "cut": "polo",
+    "source": "players",
+    "groom": "braid01",
+    "threads": 4,
+    "native_s": 1.9244235799997114,
+    "plate_s": 1.8403812139949878,
+    "cycles_plate_s": 7.672518661995127,
+    "face_ssim": 0.9507360458374023,
+    "face_rgb_mae": 3.119849443435669
+  },
+  {
+    "index": 45,
+    "seed": [
+      "steam-76561199128675206",
+      23,
+      "M"
+    ],
+    "name": "La1roN",
+    "cut": "crew",
+    "source": "players",
+    "groom": "short01",
+    "threads": 4,
+    "native_s": 1.8381063170018024,
+    "plate_s": 1.7419151759968372,
+    "cycles_plate_s": 7.551897620003729,
+    "face_ssim": 0.9599263072013855,
+    "face_rgb_mae": 2.5049009323120117
+  },
+  {
+    "index": 46,
+    "seed": [
+      "steam-76561198212207660",
+      20,
+      "M"
+    ],
+    "name": "Kermi",
+    "cut": "v",
+    "source": "players",
+    "groom": "toigo_blunt_bob",
+    "threads": 4,
+    "native_s": 1.918249806993117,
+    "plate_s": 1.8281348359960248,
+    "cycles_plate_s": 6.951740676006011,
+    "face_ssim": 0.9530196785926819,
+    "face_rgb_mae": 2.9059083461761475
+  },
+  {
+    "index": 47,
+    "seed": [
+      "steam-76561198070540608",
+      26,
+      "F"
+    ],
+    "name": "Hanka",
+    "cut": "polo",
+    "source": "players",
+    "groom": "short04",
+    "threads": 4,
+    "native_s": 2.320024300002842,
+    "plate_s": 2.245630789002462,
+    "cycles_plate_s": 6.733508176999749,
+    "face_ssim": 0.9568586349487305,
+    "face_rgb_mae": 2.618833541870117
+  },
+  {
+    "index": 48,
+    "seed": [
+      "steam-76561198987550079",
+      26,
+      "M"
+    ],
+    "name": "Drop",
+    "cut": "crew",
+    "source": "players",
+    "groom": "toigo_blunt_bob",
+    "threads": 4,
+    "native_s": 2.7527010509948013,
+    "plate_s": 2.6741555479966337,
+    "cycles_plate_s": 7.477680259995395,
+    "face_ssim": 0.9366741180419922,
+    "face_rgb_mae": 3.2603859901428223
+  },
+  {
+    "index": 49,
+    "seed": [
+      "steam-76561198332845251",
+      21,
+      "M"
+    ],
+    "name": "nettik",
+    "cut": "v",
+    "source": "players",
+    "groom": "rehmanpolanski_hair_bun_brown",
+    "threads": 4,
+    "native_s": 1.8937054259949946,
+    "plate_s": 1.8163111809990369,
+    "cycles_plate_s": 7.283175026001118,
+    "face_ssim": 0.9560980200767517,
+    "face_rgb_mae": 2.325639009475708
+  },
+  {
+    "index": 50,
+    "seed": [
+      "steam-76561198058017410",
+      26,
+      "M"
+    ],
+    "name": "th0rsteinnf",
+    "cut": "polo",
+    "source": "players",
+    "groom": "short04",
+    "threads": 4,
+    "native_s": 1.7380932880041655,
+    "plate_s": 1.6590770260008867,
+    "cycles_plate_s": 7.270545103994664,
+    "face_ssim": 0.9599906206130981,
+    "face_rgb_mae": 2.363280773162842
+  },
+  {
+    "index": 51,
+    "seed": [
+      "steam-76561198093335097",
+      24,
+      "M"
+    ],
+    "name": "efox",
+    "cut": "crew",
+    "source": "players",
+    "groom": "rehmanpolanski_hair_bun_brown",
+    "threads": 4,
+    "native_s": 1.7602868219983066,
+    "plate_s": 1.6793492599972524,
+    "cycles_plate_s": 7.380839509998623,
+    "face_ssim": 0.950699508190155,
+    "face_rgb_mae": 2.409057140350342
+  },
+  {
+    "index": 52,
+    "seed": [
+      "steam-76561198145160088",
+      21,
+      "M"
+    ],
+    "name": "Lich-_",
+    "cut": "v",
+    "source": "players",
+    "groom": "buzz",
+    "threads": 4,
+    "native_s": 1.9389052729966352,
+    "plate_s": 1.8598881889993208,
+    "cycles_plate_s": 6.9008862170012435,
+    "face_ssim": 0.9396418929100037,
+    "face_rgb_mae": 2.358659267425537
+  },
+  {
+    "index": 53,
+    "seed": [
+      "steam-76561198061763596",
+      25,
+      "F"
+    ],
+    "name": "n1ssim",
+    "cut": "polo",
+    "source": "players",
+    "groom": "short02",
+    "threads": 4,
+    "native_s": 1.6260541369993007,
+    "plate_s": 1.552257337993069,
+    "cycles_plate_s": 6.804133698999067,
+    "face_ssim": 0.9568219780921936,
+    "face_rgb_mae": 3.086761474609375
+  },
+  {
+    "index": 54,
+    "seed": [
+      "steam-76561198251931752",
+      25,
+      "M"
+    ],
+    "name": "chay",
+    "cut": "crew",
+    "source": "players",
+    "groom": "short03",
+    "threads": 4,
+    "native_s": 2.2455643720022636,
+    "plate_s": 2.1687457200023346,
+    "cycles_plate_s": 6.738157421001233,
+    "face_ssim": 0.9311571717262268,
+    "face_rgb_mae": 3.6612493991851807
+  },
+  {
+    "index": 55,
+    "seed": [
+      "steam-76561198268798739",
+      25,
+      "M"
+    ],
+    "name": "Vision",
+    "cut": "v",
+    "source": "players",
+    "groom": "short02",
+    "threads": 4,
+    "native_s": 1.7421086719987215,
+    "plate_s": 1.662958011002047,
+    "cycles_plate_s": 7.969308147003176,
+    "face_ssim": 0.9391015768051147,
+    "face_rgb_mae": 3.5050787925720215
+  },
+  {
+    "index": 56,
+    "seed": [
+      "steam-76561198827826644",
+      25,
+      "M"
+    ],
+    "name": "K014NZ",
+    "cut": "polo",
+    "source": "players",
+    "groom": "short03",
+    "threads": 4,
+    "native_s": 2.6405951239939895,
+    "plate_s": 2.556236791999254,
+    "cycles_plate_s": 7.586364847004006,
+    "face_ssim": 0.9344188570976257,
+    "face_rgb_mae": 3.0824530124664307
+  },
+  {
+    "index": 57,
+    "seed": [
+      "steam-76561199025878769",
+      26,
+      "M"
+    ],
+    "name": "Schwarzkopf",
+    "cut": "crew",
+    "source": "players",
+    "groom": "temple_fade",
+    "threads": 4,
+    "native_s": 1.5097333900048397,
+    "plate_s": 1.4191829830015195,
+    "cycles_plate_s": 6.512013074003335,
+    "face_ssim": 0.9422058463096619,
+    "face_rgb_mae": 2.263484001159668
+  },
+  {
+    "index": 58,
+    "seed": [
+      "steam-76561198045433304",
+      24,
+      "M"
+    ],
+    "name": "Ax1Le",
+    "cut": "v",
+    "source": "players",
+    "groom": "afro01",
+    "threads": 4,
+    "native_s": 3.3547445990043343,
+    "plate_s": 3.2782948140011285,
+    "cycles_plate_s": 8.661720932002936,
+    "face_ssim": 0.9555826187133789,
+    "face_rgb_mae": 2.5361013412475586
+  },
+  {
+    "index": 59,
+    "seed": [
+      "steam-76561198851067539",
+      22,
+      "M"
+    ],
+    "name": "adamb",
+    "cut": "polo",
+    "source": "players",
+    "groom": "temple_fade",
+    "threads": 4,
+    "native_s": 1.9014081059940509,
+    "plate_s": 1.8222757519979496,
+    "cycles_plate_s": 6.603829797000799,
+    "face_ssim": 0.9414814114570618,
+    "face_rgb_mae": 2.3578805923461914
+  },
+  {
+    "index": 60,
+    "seed": [
+      "steam-76561198875847072",
+      23,
+      "M"
+    ],
+    "name": "chroma",
+    "cut": "crew",
+    "source": "players",
+    "groom": "short01",
+    "threads": 4,
+    "native_s": 2.1299909119989024,
+    "plate_s": 2.0518430109950714,
+    "cycles_plate_s": 7.791334585999721,
+    "face_ssim": 0.9283127784729004,
+    "face_rgb_mae": 3.1474859714508057
+  },
+  {
+    "index": 61,
+    "seed": [
+      "steam-76561198272060920",
+      24,
+      "M"
+    ],
+    "name": "p5p",
+    "cut": "v",
+    "source": "players",
+    "groom": "long01",
+    "threads": 4,
+    "native_s": 2.037956555999699,
+    "plate_s": 1.9459679240026162,
+    "cycles_plate_s": 9.968457784998463,
+    "face_ssim": 0.946175754070282,
+    "face_rgb_mae": 3.2189860343933105
+  },
+  {
+    "index": 62,
+    "seed": [
+      "steam-76561199121253328",
+      20,
+      "F"
+    ],
+    "name": "paradise",
+    "cut": "polo",
+    "source": "players",
+    "groom": "short03",
+    "threads": 4,
+    "native_s": 2.2430527199976495,
+    "plate_s": 2.1604550030024257,
+    "cycles_plate_s": 8.684420676996524,
+    "face_ssim": 0.954201877117157,
+    "face_rgb_mae": 2.9738192558288574
+  },
+  {
+    "index": 63,
+    "seed": [
+      "p-0aaf1123652ea930a332",
+      21,
+      "M"
+    ],
+    "name": "Salazar",
+    "cut": "crew",
+    "source": "players",
+    "groom": "culturalibre_hair_02",
+    "threads": 4,
+    "native_s": 1.718298591003986,
+    "plate_s": 1.6409544830021332,
+    "cycles_plate_s": 6.753574939000828,
+    "face_ssim": 0.9485141634941101,
+    "face_rgb_mae": 3.000169277191162
+  },
+  {
+    "index": 64,
+    "seed": [
+      "s-a5571ad67b07e4cda65e",
+      36,
+      "F"
+    ],
+    "name": "tacitus",
+    "cut": "jacket",
+    "source": "staff",
+    "groom": "toigo_inverted_bob_with_bangs",
+    "threads": 4,
+    "native_s": 2.9378348190002725,
+    "plate_s": 2.836735498996859,
+    "cycles_plate_s": 7.692079726002703,
+    "face_ssim": 0.9546109437942505,
+    "face_rgb_mae": 3.2289485931396484
+  },
+  {
+    "index": 65,
+    "seed": [
+      "s-552035f3881431156142",
+      57,
+      "M"
+    ],
+    "name": "B1ad3",
+    "cut": "jacket",
+    "source": "staff",
+    "groom": "short02",
+    "threads": 4,
+    "native_s": 2.7992193900063285,
+    "plate_s": 2.7002131750050467,
+    "cycles_plate_s": 7.750233105994994,
+    "face_ssim": 0.9486995935440063,
+    "face_rgb_mae": 3.0311410427093506
+  },
+  {
+    "index": 66,
+    "seed": [
+      "staff-wasink",
+      36,
+      "M"
+    ],
+    "name": "wasiNk",
+    "cut": "jacket",
+    "source": "staff",
+    "groom": "temple_fade",
+    "threads": 4,
+    "native_s": 1.6626837880030507,
+    "plate_s": 1.5657245570037048,
+    "cycles_plate_s": 6.784047744004056,
+    "face_ssim": 0.9524976015090942,
+    "face_rgb_mae": 2.3932876586914062
+  },
+  {
+    "index": 67,
+    "seed": [
+      "s-bacd6f15ec2299f68c70",
+      39,
+      "M"
+    ],
+    "name": "enkay J",
+    "cut": "jacket",
+    "source": "staff",
+    "groom": "short03",
+    "threads": 4,
+    "native_s": 2.473650241998257,
+    "plate_s": 2.3805026400004863,
+    "cycles_plate_s": 7.043355069996323,
+    "face_ssim": 0.9519465565681458,
+    "face_rgb_mae": 2.883460283279419
+  },
+  {
+    "index": 68,
+    "seed": [
+      "s-052a2a5765068192c595",
+      61,
+      "M"
+    ],
+    "name": "Fierce",
+    "cut": "jacket",
+    "source": "staff",
+    "groom": "crew_fade",
+    "threads": 4,
+    "native_s": 1.7439616799965734,
+    "plate_s": 1.6391969449978205,
+    "cycles_plate_s": 6.916391357997782,
+    "face_ssim": 0.9324271082878113,
+    "face_rgb_mae": 2.5880565643310547
+  },
+  {
+    "index": 69,
+    "seed": [
+      "s-a9071c9f69de4bc39013",
+      58,
+      "M"
+    ],
+    "name": "XTQZZZ",
+    "cut": "jacket",
+    "source": "staff",
+    "groom": "culturalibre_hair_02",
+    "threads": 4,
+    "native_s": 2.364511787003721,
+    "plate_s": 2.2589942060003523,
+    "cycles_plate_s": 6.851433648997045,
+    "face_ssim": 0.955254316329956,
+    "face_rgb_mae": 2.4817757606506348
+  },
+  {
+    "index": 70,
+    "seed": [
+      "s-1b9cbcf5fc9023e9cc91",
+      33,
+      "M"
+    ],
+    "name": "dastan",
+    "cut": "jacket",
+    "source": "staff",
+    "groom": "short04",
+    "threads": 4,
+    "native_s": 2.074269112003094,
+    "plate_s": 1.9583771329998854,
+    "cycles_plate_s": 8.49802954900224,
+    "face_ssim": 0.9595396518707275,
+    "face_rgb_mae": 2.4988064765930176
+  },
+  {
+    "index": 71,
+    "seed": [
+      "s-d93c012cabf1b833c13a",
+      46,
+      "M"
+    ],
+    "name": "AZR",
+    "cut": "jacket",
+    "source": "staff",
+    "groom": "bob02",
+    "threads": 4,
+    "native_s": 1.9695404289959697,
+    "plate_s": 1.883435552001174,
+    "cycles_plate_s": 10.692573403001006,
+    "face_ssim": 0.9534177184104919,
+    "face_rgb_mae": 2.854367733001709
+  },
+  {
+    "index": 72,
+    "seed": [
+      "s-a15ba6d2e9886f174705",
+      54,
+      "F"
+    ],
+    "name": "coachi",
+    "cut": "jacket",
+    "source": "staff",
+    "groom": "rehmanpolanski_hair_bun_brown",
+    "threads": 4,
+    "native_s": 1.514328167999338,
+    "plate_s": 1.4257958279995364,
+    "cycles_plate_s": 11.07829311700334,
+    "face_ssim": 0.9659920930862427,
+    "face_rgb_mae": 2.657719612121582
+  },
+  {
+    "index": 73,
+    "seed": [
+      "s-dbcad1d1f61b083d7b1f",
+      36,
+      "M"
+    ],
+    "name": "Xizt",
+    "cut": "jacket",
+    "source": "staff",
+    "groom": "receding_crop",
+    "threads": 4,
+    "native_s": 1.3105475550037227,
+    "plate_s": 1.2311546780038043,
+    "cycles_plate_s": 10.336788000000524,
+    "face_ssim": 0.951054036617279,
+    "face_rgb_mae": 2.1731081008911133
+  },
+  {
+    "index": 74,
+    "seed": [
+      "s-8aa3863e111153881b1c",
+      47,
+      "F"
+    ],
+    "name": "splawik",
+    "cut": "jacket",
+    "source": "staff",
+    "groom": "crew_fade",
+    "threads": 4,
+    "native_s": 1.3840232200018363,
+    "plate_s": 1.2954852609982481,
+    "cycles_plate_s": 7.091058963997057,
+    "face_ssim": 0.9497160911560059,
+    "face_rgb_mae": 2.3296852111816406
+  },
+  {
+    "index": 75,
+    "seed": [
+      "s-4a1c73bfbf5cc4811be3",
+      53,
+      "M"
+    ],
+    "name": "TaZ",
+    "cut": "jacket",
+    "source": "staff",
+    "groom": "crew_fade",
+    "threads": 4,
+    "native_s": 1.4487408280037926,
+    "plate_s": 1.3728620250039967,
+    "cycles_plate_s": 7.848763560003135,
+    "face_ssim": 0.9355710744857788,
+    "face_rgb_mae": 2.777721405029297
+  },
+  {
+    "index": 76,
+    "seed": [
+      "s-82ee927c614909da41de",
+      50,
+      "M"
+    ],
+    "name": "groove",
+    "cut": "jacket",
+    "source": "staff",
+    "groom": "toigo_inverted_bob_with_bangs",
+    "threads": 4,
+    "native_s": 1.8262051439960487,
+    "plate_s": 1.7433718649990624,
+    "cycles_plate_s": 8.073362057999475,
+    "face_ssim": 0.9496541023254395,
+    "face_rgb_mae": 3.25049090385437
+  },
+  {
+    "index": 77,
+    "seed": [
+      "s-37d0cc9c3ef61d228a5c",
+      60,
+      "M"
+    ],
+    "name": "flashie",
+    "cut": "jacket",
+    "source": "staff",
+    "groom": "short01",
+    "threads": 4,
+    "native_s": 1.6424021220009308,
+    "plate_s": 1.559378085003118,
+    "cycles_plate_s": 7.670846278997487,
+    "face_ssim": 0.956986129283905,
+    "face_rgb_mae": 2.5463685989379883
+  },
+  {
+    "index": 78,
+    "seed": [
+      "s-73f0120555ea1ccf6565",
+      62,
+      "M"
+    ],
+    "name": "maaRaa",
+    "cut": "jacket",
+    "source": "staff",
+    "groom": "short03",
+    "threads": 4,
+    "native_s": 1.5808611889951862,
+    "plate_s": 1.4976259030008805,
+    "cycles_plate_s": 6.902088312002888,
+    "face_ssim": 0.9634551405906677,
+    "face_rgb_mae": 2.221271276473999
+  },
+  {
+    "index": 79,
+    "seed": [
+      "s-34a8807c1401d36c957a",
+      45,
+      "F"
+    ],
+    "name": "LETN1",
+    "cut": "jacket",
+    "source": "staff",
+    "groom": "sonntag78_junglebook_hair",
+    "threads": 4,
+    "native_s": 1.9710749399964698,
+    "plate_s": 1.8771686579930247,
+    "cycles_plate_s": 8.408321704999253,
+    "face_ssim": 0.9545096158981323,
+    "face_rgb_mae": 2.874631881713867
+  },
+  {
+    "index": 80,
+    "seed": [
+      "s-037d390cd4ef796e5d75",
+      42,
+      "M"
+    ],
+    "name": "ash",
+    "cut": "jacket",
+    "source": "staff",
+    "groom": "toigo_blunt_bob",
+    "threads": 4,
+    "native_s": 1.722055073005322,
+    "plate_s": 1.6384803239998291,
+    "cycles_plate_s": 7.305677855001704,
+    "face_ssim": 0.9440096020698547,
+    "face_rgb_mae": 3.196495771408081
+  },
+  {
+    "index": 81,
+    "seed": [
+      "s-fcc84d83f6815f327b56",
+      44,
+      "M"
+    ],
+    "name": "Snappi",
+    "cut": "jacket",
+    "source": "staff",
+    "groom": "short03",
+    "threads": 4,
+    "native_s": 1.6860515730004408,
+    "plate_s": 1.6025273810009821,
+    "cycles_plate_s": 7.403158364999399,
+    "face_ssim": 0.9663847088813782,
+    "face_rgb_mae": 2.2262823581695557
+  },
+  {
+    "index": 82,
+    "seed": [
+      "s-f8f816f62d9fbfd7b37f",
+      62,
+      "F"
+    ],
+    "name": "hally",
+    "cut": "jacket",
+    "source": "staff",
+    "groom": "rehmanpolanski_hair_bun_brown",
+    "threads": 4,
+    "native_s": 1.3407794629965792,
+    "plate_s": 1.2614601379973465,
+    "cycles_plate_s": 6.901602511003148,
+    "face_ssim": 0.9661545157432556,
+    "face_rgb_mae": 2.041120767593384
+  },
+  {
+    "index": 83,
+    "seed": [
+      "s-4fcfcaa57aab7d49db83",
+      60,
+      "M"
+    ],
+    "name": "adrrr",
+    "cut": "jacket",
+    "source": "staff",
+    "groom": "bob02",
+    "threads": 4,
+    "native_s": 1.5857130989970756,
+    "plate_s": 1.5059341189989937,
+    "cycles_plate_s": 8.053357345001132,
+    "face_ssim": 0.9490743279457092,
+    "face_rgb_mae": 2.745056629180908
+  },
+  {
+    "index": 84,
+    "seed": [
+      "staff-marta-minopolis",
+      35,
+      "M"
+    ],
+    "name": "Marta Minopolis",
+    "cut": "jacket",
+    "source": "staff",
+    "groom": "braid01",
+    "threads": 4,
+    "native_s": 1.5739430999965407,
+    "plate_s": 1.500142232995131,
+    "cycles_plate_s": 7.281693154996901,
+    "face_ssim": 0.9325439929962158,
+    "face_rgb_mae": 3.3929152488708496
+  },
+  {
+    "index": 85,
+    "seed": [
+      "s-323c9bea58147e2bf210",
+      55,
+      "M"
+    ],
+    "name": "BIT",
+    "cut": "jacket",
+    "source": "staff",
+    "groom": "bob01",
+    "threads": 4,
+    "native_s": 1.6244523519999348,
+    "plate_s": 1.5429587850012467,
+    "cycles_plate_s": 7.47493952500372,
+    "face_ssim": 0.947695255279541,
+    "face_rgb_mae": 3.190502882003784
+  },
+  {
+    "index": 86,
+    "seed": [
+      "s-3589b92001bb9f4d6e94",
+      42,
+      "M"
+    ],
+    "name": "Fabre",
+    "cut": "jacket",
+    "source": "staff",
+    "groom": "toigo_inverted_bob_with_bangs",
+    "threads": 4,
+    "native_s": 1.8099078360028216,
+    "plate_s": 1.7164908129998366,
+    "cycles_plate_s": 8.090545717001078,
+    "face_ssim": 0.9509860873222351,
+    "face_rgb_mae": 2.6546216011047363
+  },
+  {
+    "index": 87,
+    "seed": [
+      "s-db8242e13e06f14da65e",
+      35,
+      "F"
+    ],
+    "name": "sAw",
+    "cut": "jacket",
+    "source": "staff",
+    "groom": "crew_fade",
+    "threads": 4,
+    "native_s": 1.1994019659978221,
+    "plate_s": 1.1201392359944293,
+    "cycles_plate_s": 6.733878742998058,
+    "face_ssim": 0.9425064325332642,
+    "face_rgb_mae": 2.5618503093719482
+  },
+  {
+    "index": 88,
+    "seed": [
+      "s-aca7c8b99b69a0e5e7e0",
+      54,
+      "M"
+    ],
+    "name": "Redka",
+    "cut": "jacket",
+    "source": "staff",
+    "groom": "short04",
+    "threads": 4,
+    "native_s": 1.560024644000805,
+    "plate_s": 1.478740051999921,
+    "cycles_plate_s": 8.039812938994146,
+    "face_ssim": 0.9541254639625549,
+    "face_rgb_mae": 2.5835280418395996
+  },
+  {
+    "index": 89,
+    "seed": [
+      "s-1a259dba256600620c6c",
+      39,
+      "F"
+    ],
+    "name": "NEO",
+    "cut": "jacket",
+    "source": "staff",
+    "groom": "afro01",
+    "threads": 4,
+    "native_s": 1.764162480001687,
+    "plate_s": 1.690158056000655,
+    "cycles_plate_s": 9.918337594994227,
+    "face_ssim": 0.9423952102661133,
+    "face_rgb_mae": 2.6223039627075195
+  },
+  {
+    "index": 90,
+    "seed": [
+      "s-58cbbbf236058276a64a",
+      61,
+      "M"
+    ],
+    "name": "dephh",
+    "cut": "jacket",
+    "source": "staff",
+    "groom": "toigo_blunt_bob_with_bangs",
+    "threads": 4,
+    "native_s": 1.6321554649985046,
+    "plate_s": 1.5511862189960084,
+    "cycles_plate_s": 10.267585507994227,
+    "face_ssim": 0.9412309527397156,
+    "face_rgb_mae": 3.179151773452759
+  },
+  {
+    "index": 91,
+    "seed": [
+      "s-c51ca4d44ee3ebce6e0a",
+      62,
+      "M"
+    ],
+    "name": "sidde",
+    "cut": "jacket",
+    "source": "staff",
+    "groom": "buzz",
+    "threads": 4,
+    "native_s": 1.2884802109983866,
+    "plate_s": 1.2128972849968704,
+    "cycles_plate_s": 7.307282097004645,
+    "face_ssim": 0.95833820104599,
+    "face_rgb_mae": 1.959065556526184
+  },
+  {
+    "index": 92,
+    "seed": [
+      "staff-tobiz",
+      31,
+      "F"
+    ],
+    "name": "TOBIZ",
+    "cut": "jacket",
+    "source": "staff",
+    "groom": "long01",
+    "threads": 4,
+    "native_s": 1.7557611419979366,
+    "plate_s": 1.6719793029988068,
+    "cycles_plate_s": 8.429212590999668,
+    "face_ssim": 0.9582445621490479,
+    "face_rgb_mae": 2.670450210571289
+  },
+  {
+    "index": 93,
+    "seed": [
+      "staff-alextopgoal",
+      35,
+      "F"
+    ],
+    "name": "AlexTopGoal",
+    "cut": "jacket",
+    "source": "staff",
+    "groom": "braid01",
+    "threads": 4,
+    "native_s": 1.4936279899993679,
+    "plate_s": 1.4186517289999756,
+    "cycles_plate_s": 7.854787782001949,
+    "face_ssim": 0.9482057690620422,
+    "face_rgb_mae": 3.399500608444214
+  },
+  {
+    "index": 94,
+    "seed": [
+      "staff-nokeepeesh",
+      59,
+      "M"
+    ],
+    "name": "Nokeepeesh",
+    "cut": "jacket",
+    "source": "staff",
+    "groom": "short02",
+    "threads": 4,
+    "native_s": 1.4679487940011313,
+    "plate_s": 1.3895670440033427,
+    "cycles_plate_s": 8.404685750996578,
+    "face_ssim": 0.9544411897659302,
+    "face_rgb_mae": 2.555518865585327
+  },
+  {
+    "index": 95,
+    "seed": [
+      "staff-clife",
+      37,
+      "M"
+    ],
+    "name": "clife",
+    "cut": "jacket",
+    "source": "staff",
+    "groom": "short02",
+    "threads": 4,
+    "native_s": 1.48195783799747,
+    "plate_s": 1.4061432919988874,
+    "cycles_plate_s": 7.7463542780024,
+    "face_ssim": 0.9423215985298157,
+    "face_rgb_mae": 3.4196715354919434
+  },
+  {
+    "index": 96,
+    "seed": [
+      "career/2044/intake/0",
+      18,
+      "F"
+    ],
+    "name": "Intake 1",
+    "cut": "jacket",
+    "source": "generated",
+    "groom": "toigo_blunt_bob_with_bangs",
+    "threads": 4,
+    "native_s": 1.6311264670002856,
+    "plate_s": 1.544453352005803,
+    "cycles_plate_s": 8.207548039004905,
+    "face_ssim": 0.9452845454216003,
+    "face_rgb_mae": 3.1983070373535156
+  },
+  {
+    "index": 97,
+    "seed": [
+      "career/2044/intake/1",
+      22,
+      "M"
+    ],
+    "name": "Intake 2",
+    "cut": "crew",
+    "source": "generated",
+    "groom": "short01",
+    "threads": 4,
+    "native_s": 1.9134602510021068,
+    "plate_s": 1.839372774004005,
+    "cycles_plate_s": 9.029175034003856,
+    "face_ssim": 0.9443156123161316,
+    "face_rgb_mae": 3.0290334224700928
+  },
+  {
+    "index": 98,
+    "seed": [
+      "career/2044/intake/2",
+      35,
+      "F"
+    ],
+    "name": "Intake 3",
+    "cut": "jacket",
+    "source": "generated",
+    "groom": "toigo_blunt_bob_with_bangs",
+    "threads": 4,
+    "native_s": 1.669302880000032,
+    "plate_s": 1.5852741390044685,
+    "cycles_plate_s": 8.35821051899984,
+    "face_ssim": 0.9543073773384094,
+    "face_rgb_mae": 3.0698323249816895
+  },
+  {
+    "index": 99,
+    "seed": [
+      "career/2044/intake/3",
+      48,
+      "M"
+    ],
+    "name": "Intake 4",
+    "cut": "crew",
+    "source": "generated",
+    "groom": "temple_fade",
+    "threads": 4,
+    "native_s": 1.6619549590031966,
+    "plate_s": 1.5689606290034135,
+    "cycles_plate_s": 7.398118301003706,
+    "face_ssim": 0.9255582690238953,
+    "face_rgb_mae": 2.5439140796661377
+  },
+  {
+    "index": 100,
+    "seed": [
+      "career/2044/intake/4",
+      62,
+      "F"
+    ],
+    "name": "Intake 5",
+    "cut": "jacket",
+    "source": "generated",
+    "groom": "rehmanpolanski_hair_bun_brown",
+    "threads": 4,
+    "native_s": 1.5491844589996617,
+    "plate_s": 1.4506566479976755,
+    "cycles_plate_s": 6.743857435001701,
+    "face_ssim": 0.9656726121902466,
+    "face_rgb_mae": 2.0425004959106445
+  },
+  {
+    "index": 101,
+    "seed": [
+      "career/2044/intake/5",
+      79,
+      "M"
+    ],
+    "name": "Intake 6",
+    "cut": "crew",
+    "source": "generated",
+    "groom": "short04",
+    "threads": 4,
+    "native_s": 1.7455677850011853,
+    "plate_s": 1.6517010589959682,
+    "cycles_plate_s": 7.803048823996505,
+    "face_ssim": 0.9623940587043762,
+    "face_rgb_mae": 2.6175131797790527
+  },
+  {
+    "index": 102,
+    "seed": [
+      "career/2044/intake/6",
+      82,
+      "F"
+    ],
+    "name": "Intake 7",
+    "cut": "jacket",
+    "source": "generated",
+    "groom": "short01",
+    "threads": 4,
+    "native_s": 2.1043855300013092,
+    "plate_s": 2.026007918000687,
+    "cycles_plate_s": 7.923707242000091,
+    "face_ssim": 0.9560828804969788,
+    "face_rgb_mae": 2.6682496070861816
+  },
+  {
+    "index": 103,
+    "seed": [
+      "career/2044/intake/7",
+      90,
+      "M"
+    ],
+    "name": "Intake 8",
+    "cut": "crew",
+    "source": "generated",
+    "groom": "toigo_blunt_bob",
+    "threads": 4,
+    "native_s": 1.7235397809999995,
+    "plate_s": 1.6429984740025247,
+    "cycles_plate_s": 7.324047394002264,
+    "face_ssim": 0.9482272267341614,
+    "face_rgb_mae": 3.1586761474609375
+  }
+]

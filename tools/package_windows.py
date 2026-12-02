@@ -1,8 +1,6 @@
 """Build from a clean locked frontend dist and the installed packaging environment."""
 
 import hashlib
-import tarfile
-from urllib.request import urlretrieve
 from importlib.metadata import distribution
 import os
 import platform
@@ -93,6 +91,8 @@ def main():
             f"{ROOT / 'tools/scene_sources/kit-designs.json'}:tools/scene_sources",
             "--hidden-import",
             "backend._match_native",
+            "--hidden-import",
+            "backend._portrait_native",
             # Imported by the pybind11 module to locate the packaged Embree DLL.
             "--hidden-import",
             "backend.cs2_rays",
@@ -125,20 +125,20 @@ def main():
         license_dir = output / "licenses" / "opencv-contrib-python-headless"
         license_dir.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(notice, license_dir / notice.name)
-    # Keep the upstream installation intact (including its license notices).
-    # Run as a separate process, so the game and render script retain their own licenses.
-    from backend.flame.render import blender_path
-    renderer = blender_path()
-    if not renderer or "Blender 4.3.2" not in subprocess.check_output([renderer, "--version"],text=True):
-        raise SystemExit("Для автономной сборки нужен Blender 4.3.2. Укажите ESPORT_SIM_BLENDER.")
-    shutil.copytree(Path(renderer).resolve().parent,output / "renderer",dirs_exist_ok=True)
-    source_dir = output / "renderer-source"
-    source_dir.mkdir(exist_ok=True)
-    tarball=source_dir / "blender-4.3.2.tar.xz"
-    urlretrieve("https://download.blender.org/source/"+tarball.name,tarball)
-    with tarfile.open(tarball) as sources:
-        if not any(n.endswith("/build_files/build_environment/cmake/versions.cmake") for n in sources.getnames()):
-            raise RuntimeError("Неполный архив исходников Blender")
+    # Corresponding source for the GPL studio module, including its shared
+    # Embree wrapper, compiler settings and the build/install entry points.
+    source_dir = output / "portrait-source"
+    for rel in ("native", "tools/build_native.py", "tools/source_fingerprint.py",
+                "tools/package_windows.py", "tools/portrait-color", "tools/bake_portrait_view.py", "requirements-native.txt", "backend/instance.py"):
+        source_file = ROOT / rel
+        dest = source_dir / rel
+        dest.parent.mkdir(exist_ok=True, parents=True)
+        if source_file.is_dir():
+            shutil.copytree(source_file, dest, dirs_exist_ok=True)
+        else:
+            shutil.copyfile(source_file, dest)
+    if not list((output / "_internal/backend").glob("_portrait_native*.pyd")):
+        raise RuntimeError("В автономной сборке отсутствует нативный рендер портретов")
     from json import loads
     manifest = loads((ROOT / "backend/data/maps-runtime-26879581.json").read_bytes())
     source = ROOT / "resources/cs2/26879581"
@@ -244,7 +244,7 @@ def main():
                     shutil.copyfileobj(source, target)
     with archive.open("rb") as result:
         checksum = hashlib.file_digest(result, "sha256").hexdigest()
-    print(f"{archive}  SHA-256 {checksum}")
+    print(f"{archive}  {archive.stat().st_size} bytes  SHA-256 {checksum}")
 
 
 if __name__ == "__main__":
