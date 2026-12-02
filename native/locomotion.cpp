@@ -34,8 +34,10 @@ double movement_budget(Json &a, const Json &w, const Json &cfg, const Point &goa
         if (age < 0 || age > 50 || r.value("disputed", false)) continue;
         // Expand the last observation by the distance an opponent could run.
         double reach = 600. + age * knife / 10.;
-        if (distance(pos, position(r)) * unit <= reach) threatened = true;
-        if (distance(goal, position(r)) * unit <= reach) fresh = true;
+        const auto reported = position(r);
+        if (!threatened && distance(pos, reported) * unit <= reach) threatened = true;
+        if (!fresh && distance(goal, reported) * unit <= reach) fresh = true;
+        if (threatened && fresh) break;
     }
     const bool urgent = w.at("deadline").get<Tick>() - now <=
                         remaining * 10 / run + cfg.at("rules").at("plant").get<int>();
@@ -43,24 +45,23 @@ double movement_budget(Json &a, const Json &w, const Json &cfg, const Point &goa
     if (!urgent && pace < 1.65)
         mode = threatened && remaining < 200 ? "crouch" : "walk";
     const bool running = std::string_view(mode) == "run";
-    bool screened = false;
+    // A new draw must pay for both switches. With the knife already out,
+    // reserve only enough distance to have the firearm ready on arrival.
+    const bool worthwhile = remaining > deploy(gun) * run / 10. && a.at("reloadAt") == 0 &&
+        (motion.at("knife") == true || (a.at("ready") <= now &&
+         remaining * 10 * (1. / run - 1. / knife) > deploy(gun) + deploy(guns.at("Knife"))));
+    bool transit = false;
     // A teammate ahead screens transit towards this goal. Use only allies.
-    if (running && !threatened && !fresh) {
+    if (running && worthwhile && !threatened && !fresh) {
         for (const auto &mate : w.at("agents")) {
             if (mate.at("team") != a.at("team") || mate.at("hp") == 0 || mate.at("id") == a.at("id")) continue;
             const auto q = position(mate);
             if (distance(pos, q) * unit <= 850 && distance(q, goal) * unit + 64 < remaining) {
-                screened = true;
+                transit = true;
                 break;
             }
         }
     }
-    const double redraw = deploy(gun) * run / 10.;
-    // Switching has to pay for both draws. Once drawn, only the remaining
-    // firearm deploy distance matters, so approaching the goal cannot oscillate.
-    bool transit = screened && remaining > redraw && a.at("reloadAt") == 0 &&
-                   (motion.at("knife") == true || (a.at("ready") <= now &&
-                    remaining * 10 * (1. / run - 1. / knife) > deploy(gun) + deploy(guns.at("Knife"))));
     if (!transit) draw_firearm(a, cfg, now);
     else if (motion.at("knife") == false) {
         motion["knife"] = true;

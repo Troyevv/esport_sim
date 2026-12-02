@@ -6,10 +6,11 @@ import json
 import math
 import time
 from collections import Counter
+from copy import deepcopy
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-from backend import cs2_maps, match, native_match_state
+from backend import cs2_maps, match, match_rules, native_match_state, tactics
 from tests.test_group_tasks import put
 from tools.review_coaching_matches import fixture
 from tools.trace_match_orders import xyz
@@ -51,6 +52,8 @@ def clutch(name, area, seed=17, age=0, clock=750, c4=True):
     if age:
         owner.deliver_radio()
     state = json.loads(owner.snapshot())
+    start_position = xyz(state["agents"][0])
+    start_tick = state["tick"]
     report = state["agents"][0]["knowledge"].get(enemy["id"])
     trace = []
     while state["phase"] == "live":
@@ -62,7 +65,10 @@ def clutch(name, area, seed=17, age=0, clock=750, c4=True):
                           motion=actor.get("motion"), dest=actor.get("dest")))
     return dict(map=name, area=area, seed=seed, age=age, clock=clock, c4=c4, initial=w["plans"]["T"]["site"],
                 observed=packet["sight"]["tick"], kill=200, due=packet["due"], report=report,
-                phase=state["phase"], plant=state["bomb"]["site"], elapsed=state["tick"]-200, trace=trace)
+                startPosition=start_position, startTick=start_tick, phase=state["phase"], plant=state["bomb"]["site"],
+                elapsed=state["tick"]-200, trace=trace,
+                events=[{k: e[k] for k in ("tick", "kind", "text")} for e in state["events"]
+                        if e["kind"] in ("plant", "kill", "round_end", "rotate")])
 
 
 def clutch_cases():
@@ -106,14 +112,92 @@ def mirror(case):
                 score=state["score"], cpu=round(time.process_time()-start, 3))
 
 
+def weapon_probes():
+    space = cs2_maps.get("de_dust2")
+    base = match.initial(17, map_id=space.name)
+    match.advance(base, 45)
+    data = []
+    for isolated in (False, True):
+        for order, gun in itertools.product(("move", "exit"), match_rules.WEAPONS if isolated else ("Glock", "AWP", "Negev")):
+            w = deepcopy(base)
+            a = w["agents"][0]
+            a.update(weapon=gun, stepIndex=0, stepReady=0)
+            if isolated:
+                for mate in w["agents"][1:5]:
+                    mate["hp"] = 0
+                player = w["domain"]["players"][a["playerId"]]
+                player["skills"]["movement"] = 100
+                player["fatigue"] = 0
+            w["plans"]["T"]["board"] = dict(id="speed-probe", revision=1, map=space.name,
+                                             slots=[[tactics.step(order, space.site_points["A"])], [], [], [], []])
+            owner = native_match_state.open_game(w)
+            owner.board_step(a["id"], json.dumps(w["bomb"]), [])
+            after = json.loads(owner.snapshot())["agents"][0]
+            motion = after.get("motion", {})
+            data.append(dict(isolated=isolated, order=order, gun=gun, equipped="Knife" if motion.get("knife") else gun,
+                             speed=round(math.dist(xyz(a), xyz(after)) * cs2_maps.UNIT * 10, 3),
+                             ready=after["ready"], mode=motion.get("mode")))
+    return data
+
+
+def sound_probes():
+    rows = []
+    for name in cs2_maps.NAMES:
+        space = cs2_maps.get(name)
+        base = match.initial(17, map_id=name)
+        match.advance(base, 45)
+        for order, short in (("exit", False), ("move", False), ("move", True)):
+            w = deepcopy(base)
+            a, listener = w["agents"][0], w["agents"][5]
+            for player in w["agents"]:
+                player.update(hp=0, utility=[], visible=[], knowledge={})
+            # Isolate hearing while keeping both agents on installed spawn surfaces.
+            mate = w["agents"][1]
+            put(listener, xyz(mate), mate["navArea"])
+            listener.update(hp=100, blind=1000)
+            a.update(hp=100, blind=1000, weapon="Glock", ammo=20, stepIndex=0, stepReady=0)
+            w["bomb"]["carrier"] = a["id"]
+            start = xyz(a)
+            goal = space.site_points["A"]
+            if short:
+                goal = min(space.centers.values(), key=lambda p: abs(math.dist(start, p) - 14))
+                a["knowledge"][listener["id"]] = dict(id=listener["id"], **dict(zip(("x", "y", "z"), xyz(listener))),
+                                                      source="Радио", tick=w["tick"], confidence=.8)
+            w["plans"]["T"]["board"] = dict(id="sound-probe", revision=1, map=name,
+                                             slots=[[tactics.step(order, goal)], [], [], [], []])
+            owner = native_match_state.open_game(w)
+            position = start
+            speeds, modes, heard = [], [], []
+            visible = False
+            for _ in range(6):
+                owner.advance(1)
+                state = json.loads(owner.snapshot())
+                first, other = state["agents"][0], state["agents"][5]
+                point = xyz(first)
+                speeds.append(round(math.dist(point, position) * cs2_maps.UNIT * 10, 2))
+                modes.append(first.get("motion", {}).get("mode"))
+                cue = other["knowledge"].get("Шум · Шаги")
+                if cue and cue["tick"] not in heard:
+                    heard.append(cue["tick"])
+                visible |= bool(other["visible"])
+                position = point
+            rows.append(dict(map=name, order=order, short=short, speeds=speeds, modes=modes,
+                             heard=heard, visible=visible))
+    return rows
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("clutch", "mirrors"))
+    parser.add_argument("mode", choices=("clutch", "mirrors", "weapons", "sound"))
     parser.add_argument("output", type=Path)
     parser.add_argument("--workers", type=int, default=1)
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
-    if args.mode == "clutch":
+    if args.mode == "weapons":
+        (args.output / "weapons.json").write_text(json.dumps(weapon_probes(), indent=2), encoding="utf-8")
+    elif args.mode == "sound":
+        (args.output / "sound.json").write_text(json.dumps(sound_probes(), indent=2), encoding="utf-8")
+    elif args.mode == "clutch":
         for case in clutch_cases():
             path = args.output / ("-".join(map(str, case)) + ".json")
             path.write_text(json.dumps(clutch(*case), ensure_ascii=False), encoding="utf-8")

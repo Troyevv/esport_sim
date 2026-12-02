@@ -223,3 +223,70 @@ def test_clutch_controls_keep_information_clock_and_inventory_separate(age, cloc
     if not c4 or clock == 90:
         assert not result["plant"]
         assert all(not r["route"] for r in result["trace"])
+
+
+def test_arrival_starts_assigned_support_duty():
+    from tests.test_individual_decision import decide
+
+    w = match.initial(17)
+    match.advance(w, 45)
+    a, mate = w["agents"][:2]
+    a.update(x=35, y=25, ammo=20, visible=[], knowledge={}, coachOrder={"kind": "support", "mate": mate["id"]})
+    mate.update(x=40, y=25)
+    w["bomb"]["carrier"] = w["agents"][2]["id"]
+    for _ in range(4):
+        command, after = decide(w, 0)
+        assert command[0] == "hold" and after["status"] == "Страхует назначенного напарника"
+        w["agents"][0] = after
+        w["tick"] += 1
+    mate.update(x=85, y=25)
+    command, after = decide(w, 0)
+    assert command[0] == "move" and after["status"] == "Сближается с назначенным напарником"
+
+
+def test_incomplete_policy_13_save_is_rejected_at_both_boundaries():
+    from backend import checkpoints
+
+    w = match.initial(17)
+    del w["agents"][0]["motion"]["knife"]
+    with pytest.raises(ValueError, match="движения"):
+        checkpoints.validate_current(w)
+    with pytest.raises(ValueError, match="движения"):
+        native_match_state.open_game(w)
+
+
+@requires_dust
+def test_repeated_exposure_changes_the_actual_nav_path_while_report_is_fresh(dust):
+    space = cs2_maps.get("de_dust2")
+    goal = space.site_points["A"]
+    paths = []
+    for age in (0, 80):
+        w = deepcopy(dust)
+        a = w["agents"][0]
+        board(w, "exit", goal)
+        contact = space.centers[326]
+        a["knowledge"]["CT1"] = dict(id="CT1", source="Зрение", tick=w["tick"] - age,
+                                      **dict(zip(("x", "y", "z"), contact)))
+        a["motion"]["exposure"] = dict(area=326, enemy="CT1", bearing=contact,
+                                       shelter=xyz(a), left=True, repeated=True)
+        actor = step(w)["agents"][0]
+        paths.append([p[3] for p in actor["path"]])
+        assert (326 in actor["dest"][4]) == (age == 0)
+    assert 326 not in paths[0] and 326 in paths[1]
+    assert paths[0][-1] == paths[1][-1]
+
+
+@requires_dust
+def test_scoped_awp_uses_alternate_speed_on_an_observed_approach(dust):
+    w = deepcopy(dust)
+    a = w["agents"][0]
+    a["weapon"] = "AWP"
+    player = w["domain"]["players"][a["playerId"]]
+    player["skills"]["movement"] = 100
+    player["fatigue"] = 0
+    a["knowledge"]["CT1"] = dict(id="CT1", source="Радио", tick=w["tick"],
+                                  x=a["x"]+10, y=a["y"], z=a["z"])
+    board(w, "move", cs2_maps.get("de_dust2").site_points["A"])
+    actor = step(w)["agents"][0]
+    assert actor["motion"]["scoped"]
+    assert dist(xyz(a), xyz(actor)) * cs2_maps.UNIT * 10 == pytest.approx(52.)

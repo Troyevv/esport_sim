@@ -99,13 +99,15 @@ Json AgentTurn::select_contact() const {
                     })->get<std::string>());
 }
 void AgentTurn::service_weapon() {
-    auto spare = a.at("holster");
+    const auto &spare = a.at("holster");
     bool prefer_spare = false;
     if (a.contains("motion") && !spare.empty() && spare.at("ammo") > 0 && a.at("ready") <= now) {
-        const auto contact = select_contact();
         const bool primary = !has(cfg.at("sidearms"), a.at("weapon"));
         const bool spare_primary = !has(cfg.at("sidearms"), spare.at("weapon"));
         const auto &long_gun = primary ? a : spare;
+        const bool range_sensitive = long_gun.at("weapon") == "AWP" || long_gun.at("weapon") == "Nova";
+        const bool compare = !primary || range_sensitive || a.at("ammo") == 0;
+        const auto contact = compare ? select_contact() : Json(nullptr);
         const double units = grid ? training_unit : arena.objectives().map().unit();
         bool want_primary = true;
         if (!contact.empty()) {
@@ -126,7 +128,8 @@ void AgentTurn::service_weapon() {
     if ((prefer_spare || (a.at("ammo") == 0 && a.at("reserve") == 0)) && !spare.empty() &&
         (spare.at("ammo") != 0 || spare.at("reserve") != 0)) {
         Json old = {{"weapon", a.at("weapon")}, {"ammo", a.at("ammo")}, {"reserve", a.at("reserve")}};
-        a.update(spare);
+        Json drawn = spare;
+        a.update(drawn);
         a["holster"] = std::move(old);
         if (a.contains("motion")) {
             auto &motion = a.at("motion");
