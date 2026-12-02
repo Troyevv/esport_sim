@@ -109,7 +109,7 @@ def render(
                         raise InterruptedError("Studio shutdown")
                     raise TimeoutError("Blender timed out after 180s")
         if process.returncode:
-            raise RuntimeError(output[-1600:])
+            raise RuntimeError(f"Blender exited with {process.returncode:#x}. {output[-1600:]}")
     import cv2
 
     uv = np.load(out / "uv.npy", allow_pickle=False)

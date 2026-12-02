@@ -225,13 +225,6 @@ $again = Launch-Archive $exe
 if ($again.pid -ne $first.pid -or $again.port -ne $first.port -or $again.nonce -ne $first.nonce) { throw 'Second launch did not reuse the same instance.' }
 Wait-Check 'secondary launcher exit' { @(Get-Process -Name EsportSim -ErrorAction SilentlyContinue).Count -eq 1 }
 $origin = "http://127.0.0.1:$($first.port)"
-if ($DesktopBrowser) {
-    Test-Lan $origin
-    if ($BrowserOnly) {
-        Stop-HostInstance $first
-        return
-    }
-}
 if (!(Test-Path (Join-Path $install 'EsportSim\TACTICS.md'))) { throw 'Tactics guide missing from archive.' }
 $personal = Invoke-RestMethod "$origin/api/database/personal-badges/status"
 if ($personal.mode -ne 'off' -or $personal.available -lt 167 -or $personal.ready -ne 0) { throw 'Packaged private logo catalog is missing or contains private files.' }
@@ -254,6 +247,13 @@ Wait-Check 'offline CPU rendering from the extracted archive' {
     return $sample.StatusCode -eq 200 -and $sample.Headers['Content-Type'] -match 'image/png' -and
         $sample.RawContentLength -gt 10000 -and $sample.Content[0] -eq 137
 } 240
+if ($DesktopBrowser) {
+    Test-Lan $origin
+    if ($BrowserOnly) {
+        Stop-HostInstance $first
+        return
+    }
+}
 if (!(Test-Path (Join-Path $install 'EsportSim\STAFF_R51.md'))) { throw 'Staff guide missing from archive.' }
 if ($scene.players.PSObject.Properties.Name.Count -lt 1500) { throw 'Offline player database missing from Windows distribution.' }
 $lineups = @($scene.rosters.PSObject.Properties | Where-Object { $_.Value.name -in @('Team Vitality','Team Falcons') } | ForEach-Object { $_.Name })

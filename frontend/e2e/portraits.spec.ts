@@ -233,6 +233,20 @@ test("Одна внешность в двух командах и у свобо�
   await expect(
     page.locator('.pf-heading [data-layer="appearance"]'),
   ).toHaveAttribute("href", heads[0]);
+  await page.getByRole("button",{name:"Студия внешности",exact:true}).click();
+  await page.getByRole("button",{name:"Портреты штаба",exact:true}).click();
+  await page.getByText("Посадка формы",{exact:true}).click();
+  const collar=page.getByRole("slider",{name:"Воротник",exact:true});
+  await collar.focus();await collar.press("ArrowRight");
+  await expect(collar).toHaveValue("1");
+  await page.getByRole("button",{name:"Сохранить изменения",exact:true}).click();
+  await expect(page.getByText("Редакция 4 сохранена",{exact:true})).toBeVisible();
+  const saved=(await (await page.request.get("/api/database/"+pack.id+"/4")).json()).package;
+  expect(Object.values(saved.staff).some((r:any)=>r.portraitFit?.collar===1)).toBeTruthy();
+  await page.getByRole("button",{name:"Сбросить посадку",exact:true}).click();
+  await page.getByRole("button",{name:"Сохранить изменения",exact:true}).click();
+  await expect(page.getByText("Редакция 5 сохранена",{exact:true})).toBeVisible();
+
 });
 
 test("Однокнопочный импорт сохраняет уже подготовленную внешность", async ({

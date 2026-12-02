@@ -8,6 +8,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from uuid import uuid4
 from time import monotonic
+from threading import RLock
 
 from pydantic_core import from_json, to_json
 
@@ -72,6 +73,7 @@ class Store:
         self.badges = PersonalBadges(Path(path).with_suffix(".club-originals.sqlite"))
         self.portraits = PortraitLibrary(Path(path).with_suffix(".portraits.sqlite"))
         self.portraits.flame.personal_badges = self.badges
+        self.transaction_lock = RLock()
         self.match_owner = None
         self.playback_epoch = monotonic()
         self.published_state = None
@@ -230,13 +232,15 @@ class Store:
 
     @contextmanager
     def transaction(self):
-        self.db.execute("BEGIN IMMEDIATE")
-        try:
-            yield
-            self.db.commit()
-        except BaseException:
-            self.db.rollback()
-            raise
+        # The clock and local callers share this SQLite connection.
+        with self.transaction_lock:
+            self.db.execute("BEGIN IMMEDIATE")
+            try:
+                yield
+                self.db.commit()
+            except BaseException:
+                self.db.rollback()
+                raise
 
     def calendar_stamp(self):
         # total_changes includes rollbacks on this connection. data_version catches

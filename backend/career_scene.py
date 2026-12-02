@@ -10,14 +10,13 @@ def media_path(pack):
 def identity(pack, badges, group, key, row):
     visual = dict(flag=row.get("nationality") or row.get("region"))
     if group in ("teams", "organizations"):
-        badge = badges.get(group + "/" + key) or row.get("logo")
-        if group == "teams" and not badge:
-            badge = club_art.archive_badge(pack["id"], row)
+        badge = badges.get(group + "/" + key) or club_art.archive_badge(pack["id"],row) or row.get("logo")
         visual["club"] = True
         if badge:
             visual["url"] = media_path(pack) + group + "/" + key
             if isinstance(badge, dict):
                 visual["badgeLicense"] = badge.get("license")
+                visual["gameBadge"] = badge.get("changes","").startswith("Игровая эмблема")
     return dict(id=key, name=row["name"], visual=visual)
 
 
@@ -75,7 +74,7 @@ def directory(pack, badges, portraits, own_team=None, positions=None, active_ros
             role = (positions or {}).get(sid, role)
             person["professional"] = staff.profile(sid, row)
         person.update(team=tid, role=staff.ROLES[role], realName=row["realName"])
-        person["visual"].update(player=True, staff=True, fit=row.get("portraitFit"), head=heads.get(sid, {}).get("image"), photo=row.get("photo"))
+        person["visual"].update(player=True, staff=True, fit=row.get("portraitFit"), head=(media_path(pack)+"staff-appearance/"+sid if row.get("appearance") else heads.get(sid, {}).get("image")), photo=row.get("photo"))
         if tid:
             t = teams[tid]
             person["visual"]["kit"] = dict(id=tid,name=t["name"],palette=palettes.get(tid),design=pack["teams"][tid].get("kit"),

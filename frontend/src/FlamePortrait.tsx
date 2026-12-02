@@ -56,7 +56,7 @@ export function FlamePortrait({head, name, kit, staff, fit}: {head:string;name:s
   const label=name+" · условный портрет · "+(kit?.name || "нейтральная одежда");
   const ready=state.url===url && !state.error;
   const elementRef = (node: HTMLElement | null) => {ref.current=node;};
-  const common = {ref:elementRef,"data-synthetic":"true","data-team":kit?.id || "",title:state.url===url && state.error || label};
+  const common = {ref:elementRef,"data-person":target.pathname.split("/").at(-2),"data-synthetic":"true","data-team":kit?.id || "",title:state.url===url && state.error || label};
   if (ready) return <img {...common} className="scene-avatar roster-photo game-portrait" src={url} alt={label}/>;
   return <span {...common} className="scene-avatar game-portrait flame-pending" aria-label={label}>{state.url===url && state.error ?
       <span>{name.slice(0,2).toUpperCase()}<small role="button" tabIndex={0} onClick={e=>{e.stopPropagation();again(n=>n+1);}} onKeyDown={e=>{if(e.key==="Enter" || e.key===" "){e.preventDefault();e.stopPropagation();again(n=>n+1);}}}>Повторить портрет</small></span> :

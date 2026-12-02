@@ -18,6 +18,24 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 
 
+def offline_opencv(build):
+    """Freeze the same image operators without the desktop Media Foundation DLLs."""
+    wheels = build / "portrait-wheels"
+    wheels.mkdir(exist_ok=True)
+    subprocess.run(
+        [sys.executable, "-m", "pip", "download", "--no-deps", "--only-binary=:all:",
+         "--dest", str(wheels), "opencv-contrib-python-headless==5.1.0.95"], check=True,
+    )
+    wheel = wheels / "opencv_contrib_python_headless-5.1.0.95-cp37-abi3-win_amd64.whl"
+    with wheel.open("rb") as f:
+        if hashlib.file_digest(f, "sha256").hexdigest() != "9d9c1f0592c70377d510d436ec246432177cb02f4eee1c6d09fc89661bb133a9":
+            raise ValueError("Unexpected OpenCV headless wheel")
+    runtime = build / "portrait-opencv"
+    with zipfile.ZipFile(wheel) as archive:
+        archive.extractall(runtime)
+    return runtime
+
+
 def main():
     if (
         sys.platform != "win32"
@@ -33,6 +51,7 @@ def main():
         raise SystemExit("Сначала соберите frontend через npm ci и npm run build.")
     build = ROOT / "build"
     build.mkdir(exist_ok=True)
+    opencv = offline_opencv(build)
     # PyInstaller uses these for hash ordering and the Windows PE timestamp.
     epoch = (
         os.environ.get("SOURCE_DATE_EPOCH")
@@ -58,6 +77,8 @@ def main():
             str(build / "freeze"),
             "--distpath",
             str(ROOT / "dist"),
+            "--paths",
+            str(opencv),
             "--paths",
             str(ROOT),
             "--add-data",
@@ -90,11 +111,20 @@ def main():
             str(ROOT / "backend" / "desktop.py"),
         ],
         cwd=ROOT,
-        env={**os.environ, "SOURCE_DATE_EPOCH": epoch, "PYTHONHASHSEED": "0"},
+        env={**os.environ, "SOURCE_DATE_EPOCH": epoch, "PYTHONHASHSEED": "0",
+             "PYTHONPATH": os.pathsep.join((str(opencv), str(ROOT)))},
         check=True,
     )
     dist = ROOT / "dist"
     output = dist / "EsportSim"
+    expected_cv = next((opencv / "cv2").glob("*.pyd"))
+    frozen_cv = list(output.rglob(expected_cv.name))
+    if len(frozen_cv) != 1 or frozen_cv[0].read_bytes() != expected_cv.read_bytes():
+        raise RuntimeError("The offline OpenCV runtime did not reach the frozen package")
+    for notice in (opencv / "cv2").glob("LICENSE*"):
+        license_dir = output / "licenses" / "opencv-contrib-python-headless"
+        license_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(notice, license_dir / notice.name)
     # Keep the upstream installation intact (including its license notices).
     # Run as a separate process, so the game and render script retain their own licenses.
     from backend.flame.render import blender_path
@@ -136,7 +166,7 @@ def main():
         name in modules for name in ("backend.match_ai", "backend.cs2_play", "backend.tactic_execution")
     ):
         raise RuntimeError("В ZIP обнаружена тестовая реализация матчевого ядра")
-    for name in ("numpy","scipy","pillow","opencv-contrib-python","resvg-py"):
+    for name in ("numpy","scipy","pillow","resvg-py"):
         dep=distribution(name)
         for file in dep.files or []:
             if file.is_absolute() or ".." in file.parts:

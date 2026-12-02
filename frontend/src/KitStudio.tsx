@@ -4,7 +4,7 @@ import { useState } from "react";
 import { resolvePortrait } from "./portraits";
 import { GamePortrait, kitDesign, artwork } from "./GamePortrait";
 import {
-  playerAppearance,
+  playerAppearance, portraitCacheFor,
   teamKit,
   type Entity,
   type Pack,
@@ -46,8 +46,9 @@ export function KitPreview({
 }) {
   const [override, choose] = useState<string | null>(null);
   const [comparison, setComparison] = useState<string[] | null>(null);
-  const player = pack.players[id];
-  const head = playerAppearance(pack, id)?.image;
+  const player = pack.players[id] || pack.staff[id];
+  const staff = !!pack.staff[id];
+  const head = (staff ? player.appearance || portraitCacheFor(pack)[id] : playerAppearance(pack,id))?.image;
   const current = override ?? selected ?? "";
   const options = Object.entries(pack.teams).sort(([, a], [, b]) =>
     a.name.localeCompare(b.name),
@@ -100,7 +101,7 @@ export function KitPreview({
                   <GamePortrait
                     showShoulders
                     name={player.name}
-                    head={head} fit={player.portraitFit}
+                    head={head} fit={player.portraitFit} staff={staff}
                     kit={kit}
                   />
                   <label>
@@ -135,7 +136,7 @@ export function KitPreview({
           <GamePortrait
             showShoulders
             name={player.name}
-            head={head} fit={player.portraitFit}
+            head={head} fit={player.portraitFit} staff={staff}
             kit={teamKit(pack, current)}
           />
           <div>

@@ -42,7 +42,7 @@ MAPS = (
 )
 OPTIONAL = {
     "players": {"ageEstimate", "sample", "performance", "appearance", "portraitFit", "portraitSex"},
-    "staff": {"nationality", "photo", "publishedRole", "born", "portraitFit", "portraitSex"},
+    "staff": {"nationality", "photo", "publishedRole", "born", "appearance", "portraitFit", "portraitSex"},
     "teams": {
         "nationality",
         "logo",
@@ -304,7 +304,7 @@ def _validate(p):
                         and isinstance(kit["pattern"],str) and kit["pattern"] in TEMPLATES,
                         "Неизвестные цвета или рисунок формы",
                     )
-                if group == "players":
+                if group in ("players","staff"):
                     head = r.get("appearance")
                     if head is not None:
                         validate_photo(head)
@@ -327,6 +327,7 @@ def _validate(p):
                             and raw[25] == 6,
                             "Для головы нужен RGBA PNG 240×280 или 480×560",
                         )
+                if group == "players":
                     age = r.get("ageEstimate")
                     if age is not None:
                         require(

@@ -401,7 +401,7 @@ export function entityVisual(p: Pack, g: Group, id: string) {
     staff: g === "staff",
     fit:r.portraitFit,
     lineupPhoto: g === "players" ? portraitCacheFor(p)[id]?.lineupPhoto : undefined,
-    head: g === "players" ? playerAppearance(p, id)?.image : g === "staff" ? portraitCacheFor(p)[id]?.image : null,
+    head: g === "players" ? playerAppearance(p, id)?.image : g === "staff" ? r.appearance?.image || portraitCacheFor(p)[id]?.image : null,
     kit: g === "players" ? teamKit(p, latestTeam(p, id)) : g === "staff" ? teamKit(p,r.team) : null,
     photo: club
       ? clubBadge(
