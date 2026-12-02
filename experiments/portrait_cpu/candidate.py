@@ -224,7 +224,11 @@ def candidate(folder, case, workers=2, spp=8, archived_head=None):
     stats = {}
     started = time.perf_counter()
     meta = setup(
-        folder, case, stats, {"identity": identity, "portrait_expression": expression}
+        folder,
+        case,
+        stats,
+        {"identity": identity, "portrait_expression": expression},
+        camera_x=studio_camera({}, case[1], archived_head),
     )
     camera = studio_camera(meta, case[1], archived_head)
     args = timed(stats, "buffers", buffers, folder, meta)

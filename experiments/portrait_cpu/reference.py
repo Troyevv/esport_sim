@@ -33,10 +33,12 @@ def timed(stats, key, fn, *args, **kwargs):
     return result
 
 
-def setup(folder, case, stats, native_identity=None):
+def setup(folder, case, stats, native_identity=None, camera_x=None):
     folder.mkdir(exist_ok=True, parents=True)
     name, pid, age, sex, cut = case
     spec = timed(stats, "recipe", recipe, pid, age, sex)
+    if camera_x is not None:
+        spec["look"].setdefault("camera_x", camera_x)
     stages = (
         "identity",
         "portrait_expression",
