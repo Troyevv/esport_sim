@@ -345,6 +345,10 @@ class CareerStore:
                 require(not c["progress"] and state["world"]["version"] == 1, "Завершите встречу или расчёт календаря")
                 scouting.change(c, self.pack(c["source"]), value, self.report)
                 self.save(state, "auto")
+            elif kind == "career-bomb-carrier":
+                require(not c["progress"] and state["world"]["version"] == 1, "Завершите встречу или расчёт календаря")
+                career.assign_bomb_carrier(c, self.pack(c["source"]), value)
+                self.save(state, "auto")
             elif kind == "career-training":
                 require(not c["progress"] and state["world"]["version"] == 1, "Завершите встречу или расчёт календаря")
                 training_center.change(c, self.pack(c["source"]), self.db, value)
@@ -539,6 +543,8 @@ class CareerStore:
             queue=[e for e in c["queue"] if not e.get("pcw") or own in e["teams"]],
             history=c["history"],
             roster=members,
+            dutyMaps=training.maps(c),
+            bombCarriers=c.get("rosterDuties", {}).get("bombCarrier", {}),
             teamRating=world.team_rating(domain,c["teams"][own],next(
                 (event.get("mapId","depo").removeprefix("de_") for event in c["queue"]
                  if event["kind"]=="match" and own in event["teams"]), "depo")) ,

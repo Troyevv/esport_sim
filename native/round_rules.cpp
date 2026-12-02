@@ -384,7 +384,8 @@ void start_round(Json &w, const Json &cfg, const Json &spawns) {
                       {"stepReady", 0},
                       {"tradeTarget", nullptr},
                       {"tradeUntil", 0}});
-        if (side == "T" && slot == 2)
+        if (side == "T" && (a.value("preferredCarrier", false) ||
+                            (slot == 2 && w.at("bomb").at("carrier").is_null())))
             w.at("bomb")["carrier"] = a.at("id");
     }
     emit(w, "round_start", "Раунд " + std::to_string(n) + " · закупка")

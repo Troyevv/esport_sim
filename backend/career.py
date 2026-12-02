@@ -188,6 +188,20 @@ def start_advance(c, *, administrative=False):
     c.update(progress=dict(done=0, total=until, runId=str(uuid4())), error=None)
 
 
+def assign_bomb_carrier(c, pack, value):
+    scope = value.get("scope")
+    require(scope == "default" or scope in training.maps(c), "Выберите область назначения")
+    require("player" in value, "Укажите игрока или отмените назначение")
+    player = value["player"]
+    require(player is None or player in training.members(c, pack, c["team"]), "Выберите игрока своего состава")
+    duties = c.setdefault("rosterDuties", {"version": 1})
+    carriers = duties.setdefault("bombCarrier", {})
+    if player is None:
+        carriers.pop(scope, None)
+    else:
+        carriers[scope] = player
+
+
 def match_domain(pack, c, event, badges=None, portraits=None):
     manager_players = training.members(c, pack, c["team"])
     rosters = [c["teams"][team] for team in event["teams"]]
@@ -219,7 +233,10 @@ def match_domain(pack, c, event, badges=None, portraits=None):
         training.overlay(domain, c["training"])
     domain["authority"]["mode"] = c["mode"]
     if c["team"] in domain["teams"]:
-        domain["authority"]["organization"] = domain["teams"][c["team"]]["organization"]
+        own = domain["teams"][c["team"]]
+        domain["authority"]["organization"] = own["organization"]
+        if carriers := c.get("rosterDuties", {}).get("bombCarrier"):
+            own["bombCarriers"] = dict(carriers)
     domain["matchImportance"] = 0
     if event.get("edition"):
         final_stage = event.get("stage") == len(edition["stages"]) - 1

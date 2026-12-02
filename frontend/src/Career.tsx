@@ -1,3 +1,4 @@
+import { BombCarrier } from "./BombCarrier";
 import { CareerViewTab } from "./CareerViewTab";
 import { CompetitionMark, eventMark } from "./CompetitionMark";
 import type { Directory as CompetitionDirectory } from "./CompetitionCenter";
@@ -465,7 +466,7 @@ function Manager({
                     back,
                   }}
                 />
-              ) : active === "Состав" ? (
+              ) : active === "Состав" ? (<>
                 <Squad
                   {...{
                     scene,
@@ -479,7 +480,8 @@ function Manager({
                     setSort,
                   }}
                 />
-              ) : active === "Соревнования" || active === "Рейтинг VRS" ? (
+                <BombCarrier {...{ c, act }} enabled={enabled && !progress && !frame.world.series && !frame.world.match} />
+              </>) : active === "Соревнования" || active === "Рейтинг VRS" ? (
                 <CompetitionCenter open={open} onEdition={id=>id?tournament(id):to("Соревнования")} prepare={prepare} key={(route.edition||"directory")+":"+route.jump} initialEdition={route.edition} initialEntry={route.entry==="entry" || route.entry==="calendar"} initialConflict={route.entry==="calendar"} {...{c,scene,act,enabled}} revision={frame.careerRevision||0} rankings={active==="Рейтинг VRS"}/>
               ) : active === "Архив матчей" || active === "Аналитика" ? (
                 <Archive c={c} scene={scene} revision={frame.careerRevision || 0} analytics={active === "Аналитика"} />

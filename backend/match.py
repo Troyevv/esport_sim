@@ -29,14 +29,22 @@ def bind_rosters(w, data, roster_ids, coach_id=None):
     )
     by_slot = {(a["club"], a["slot"]): a for a in w["agents"]}
     for club, roster in enumerate(roster_ids):
-        for slot, member in enumerate(world.validate_five(data, roster)):
+        lineup = world.validate_five(data, roster)
+        team_id = data["rosters"][roster]["team"]
+        carriers = data["teams"][team_id].get("bombCarriers", {})
+        present = {member["player"] for member in lineup}
+        carrier = next((carriers[key] for key in (w.get("mapId", "depo"), "default")
+                        if carriers.get(key) in present), None)
+        for slot, member in enumerate(lineup):
             a = by_slot[club, slot]
             ident = member["player"]
+            if ident == carrier:
+                a["preferredCarrier"] = True
             label = "Капитан" if member["captain"] else world.ROLE_NAMES[member["role"]]
             a.update(
                 role=label,
                 playerId=ident,
-                teamId=data["rosters"][roster]["team"],
+                teamId=team_id,
                 playingRole=member["role"],
                 appointed=member["captain"],
                 name=data["players"][ident]["name"],
