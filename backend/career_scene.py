@@ -55,6 +55,8 @@ def directory(pack, badges, portraits, own_team=None, positions=None, active_ros
             clubs = [club for club in clubs if teams[club]["rosterDate"] == latest]
         tid = clubs[0] if len(clubs) == 1 else None
         head = heads.get(pid, {})
+        if photo := scene_portraits.embedded_photo(pack, "players", pid, row):
+            p["visual"]["photo"] = photo
         if head.get("lineupPhoto"):
             p["visual"]["lineupPhoto"] = head["lineupPhoto"]
         p["visual"].update(player=True, fit=row.get("portraitFit"), head=media_path(pack) + "appearance/" + pid if row.get("appearance")

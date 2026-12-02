@@ -6,7 +6,7 @@ import sys
 import tarfile
 import zipfile
 from pathlib import Path
-from tools.windows_blender import fetch_release
+from tools.windows_blender import ZIP_SHA256, fetch_release
 
 
 def main():
@@ -21,6 +21,8 @@ def main():
         for line in hashes.read_text().splitlines()
         if (parts := line.split()) and parts[-1].lstrip("*") == filename
     )
+    if windows and expected != ZIP_SHA256:
+        raise ValueError("Pinned Blender ZIP digest differs from the official release")
     archive = directory / filename
     fetch_release(filename, archive, expected)
     if windows:

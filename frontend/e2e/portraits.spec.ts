@@ -136,6 +136,9 @@ test("Одна внешность в двух командах и у свобо�
     });
     return image;
   });
+  const photoPlayer = pack.players[roster.players[2]];
+  photoPlayer.name = "Локальная фотография";
+  photoPlayer.photo = {...pack.players[pids[0]].appearance, author: "Автор загруженной фотографии"};
   // Python and JS emit the same canonical ordering for this JSON document.
   const canonical = (v: any): any =>
     Array.isArray(v)
@@ -156,6 +159,10 @@ test("Одна внешность в двух командах и у свобо�
     buffer: Buffer.from(JSON.stringify({ package: pack, sha256 })),
   });
   await expect(page.getByLabel("Пакет и редакция")).toHaveValue(pack.id + "/1");
+  await page.getByLabel("Поиск", {exact:true}).fill(photoPlayer.name);
+  await page.locator(".db-list").getByRole("button", {name:new RegExp(photoPlayer.name)}).click();
+  await expect(page.locator(".pf-heading img").first()).toHaveAttribute("src", heads[0]);
+  await expect(page.locator(".pf-heading .pf-credit")).toContainText(photoPlayer.photo.author);
   for (const [i, pid] of pids.entries()) {
     await page
       .getByLabel("Поиск", { exact: true })

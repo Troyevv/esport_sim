@@ -5,12 +5,17 @@ import os
 import shutil
 import subprocess
 import tempfile
+import zipfile
 from pathlib import Path
 from urllib.request import Request, urlopen
 
 VERSION = "4.3.2"
 MSI = "blender-4.3.2-windows-x64.msi"
 SHA256 = "2c9326290887ef004fe71998d1fbb7fa6bc6f725d884f0e985e05c226f7db53c"
+
+
+ZIP = "blender-4.3.2-windows-x64.zip"
+ZIP_SHA256 = "933a62a770c941e316535f893629ff106ddd2aa5a956f0081ec557439073d4f6"
 
 
 MIRRORS = (
@@ -52,29 +57,42 @@ def portable(cache):
     cache.mkdir(exist_ok=True, parents=True)
     with tempfile.TemporaryDirectory(dir=cache) as tmp:
         tmp = Path(tmp)
-        local = cache / MSI
-        installer = local if local.exists() else tmp / MSI
-        if not installer.exists():
-            print("Загрузка локального CPU-рендера Blender 4.3.2", flush=True)
-            fetch_release(MSI, installer, SHA256)
-        with installer.open("rb") as source:
-            if hashlib.file_digest(source, "sha256").hexdigest() != SHA256:
-                raise RuntimeError("Контрольная сумма установщика Blender не совпала")
+        installer = cache / MSI
         extract = tmp / "expanded"
-        subprocess.run(
-            [
-                "msiexec",
-                "/a",
-                str(installer.resolve()),
-                "/qn",
-                f"TARGETDIR={extract.resolve()}",
-            ],
-            check=True,
-        )
+        if installer.is_file():
+            with installer.open("rb") as source:
+                if hashlib.file_digest(source, "sha256").hexdigest() != SHA256:
+                    raise RuntimeError(
+                        "Контрольная сумма установщика Blender не совпала"
+                    )
+            subprocess.run(
+                [
+                    "msiexec",
+                    "/a",
+                    str(installer.resolve()),
+                    "/qn",
+                    f"TARGETDIR={extract.resolve()}",
+                ],
+                check=True,
+            )
+        else:
+            local = cache / ZIP
+            archive = local if local.is_file() else tmp / ZIP
+            if not archive.is_file():
+                print("Загрузка локального CPU-рендера Blender 4.3.2", flush=True)
+                fetch_release(ZIP, archive, ZIP_SHA256)
+            else:
+                with archive.open("rb") as source:
+                    if hashlib.file_digest(source, "sha256").hexdigest() != ZIP_SHA256:
+                        raise RuntimeError(
+                            "Контрольная сумма архива Blender не совпала"
+                        )
+            with zipfile.ZipFile(archive) as source:
+                source.extractall(extract)
         executable = next(extract.rglob("blender.exe"))
         if "Blender " + VERSION not in subprocess.check_output(
             [executable, "--version"], text=True
         ):
-            raise RuntimeError("Из MSI извлечён несовместимый Blender")
+            raise RuntimeError("Несовместимая версия Blender")
         executable.parent.rename(target)
     return target / "blender.exe"

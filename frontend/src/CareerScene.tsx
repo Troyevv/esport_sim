@@ -1,3 +1,4 @@
+import { explicitPhoto } from "./portraits";
 import { isSynthetic, SyntheticCredit } from "./FlamePortrait";
 import { useCareerViewTab } from "./CareerViewTab";
 import { RecentForm } from "./RecentForm";
@@ -731,7 +732,7 @@ export function EntityProfile({
       )}
       {staff && (
         <div className="staff-office">
-          {isSynthetic(staff.visual.head) && (
+          {isSynthetic(staff.visual.head) && !explicitPhoto(staff.visual.photo) && (
             <small><SyntheticCredit head={staff.visual.head}/></small>
           )}
           {c.office.people[id] && (

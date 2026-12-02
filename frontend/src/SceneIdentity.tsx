@@ -3,7 +3,7 @@ import { badgeSurface, GamePortrait, type ClubKit } from "./GamePortrait";
 import { serverURL } from "./session";
 import { useGarment } from "./wardrobe";
 import { useState } from "react";
-import { resolvePortrait, type PhotoRef } from "./portraits";
+import { explicitPhoto, resolvePortrait, type PhotoRef } from "./portraits";
 
 const flags = new Map<string, string>();
 const names = new Intl.DisplayNames(["ru"], { type: "region" });
@@ -105,9 +105,10 @@ export function Avatar({
 }: { name: string } & Visual) {
   const asset = resolvePortrait(photo);
   const [failed, setFailed] = useState("");
-  const src = url || asset?.image;
+  const source = url || asset?.image;
+  const src = source?.startsWith("/api/") ? serverURL(source).href : source;
   if (player && lineupPhoto && !photo && (isSynthetic(head) || head?.startsWith("/api/portraits/image/"))) return <FullPortrait {...{name,head,kit,lineupPhoto,fit,staff}}/>;
-  if (player && (!asset?.image.startsWith("data:image/") || !head?.startsWith("/api/portraits/flame/"))) return <GamePortrait name={name} head={head} kit={kit} staff={staff} fit={fit} />;
+  if (player && (!explicitPhoto(photo) || failed === src || !head?.startsWith("/api/portraits/flame/"))) return <GamePortrait name={name} head={head} kit={kit} staff={staff} fit={fit} />;
   if (src && failed !== src)
     return (
       <img

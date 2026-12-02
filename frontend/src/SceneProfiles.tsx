@@ -10,7 +10,7 @@ import {
   type Group,
 } from "./databaseModel";
 import "./profiles.css";
-import { resolvePortrait, photoLicenses, type PhotoRef } from "./portraits";
+import { explicitPhoto, resolvePortrait, photoLicenses, type PhotoRef } from "./portraits";
 
 // Read-only projections. Callers supply disclosed values or observation ranges.
 // No component in this module fetches an editor record or accepts a world/package.
@@ -115,8 +115,9 @@ export function ProfileHeading({
   context: string;
   rating?: number;
 }) {
-  const generated = isSynthetic(visual?.head);
-  const asset = generated || visual?.player && !visual.head ? null : resolvePortrait(photo);
+  const original = visual?.head?.startsWith("/api/portraits/flame/") && explicitPhoto(visual.photo);
+  const generated = isSynthetic(visual?.head) && !original;
+  const asset = original || (generated || visual?.player && !visual.head ? null : resolvePortrait(photo));
   return (
     <header className="pf-heading">
       <div className="pf-portrait">

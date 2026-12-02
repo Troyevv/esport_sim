@@ -27,6 +27,16 @@ def synthetic(person):
         )
 
 
+def embedded_photo(pack, group, pid, row):
+    photo = row.get("photo")
+    if isinstance(photo, dict) and photo["image"].startswith("data:image/"):
+        return {
+            **photo,
+            "image": f"/api/database/{pack['id']}/{pack['revision']}/media/{group}/{pid}",
+        }
+    return None
+
+
 def index(pack, library, badges=None, warm=False, records=None):
     if records is None:
         records = {**pack["players"], **pack["staff"]}
@@ -77,6 +87,8 @@ def match_appearances(domain, pack, library, badges):
     }
     for pid, row in domain["players"].items():
         visual = dict(row.get("visual") or {})
+        if original := embedded_photo(pack, "players", pid, records[pid]):
+            visual["photo"] = original
         head = visual.get("head") or ""
         if not head or head.startswith(
             ("/api/portraits/generated/", "/api/portraits/flame/")

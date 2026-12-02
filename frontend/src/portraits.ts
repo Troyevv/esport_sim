@@ -32,3 +32,8 @@ export function resolvePortrait(ref?: PhotoRef): PhotoAsset | null {
     changes: "кадрирование",
   };
 }
+
+export function explicitPhoto(ref?: PhotoRef) {
+  const asset = resolvePortrait(ref);
+  return asset && (asset.image.startsWith("data:image/") || /^\/api\/database\/[^/]+\/\d+\/media\/(players|staff)\//.test(asset.image)) ? asset : null;
+}

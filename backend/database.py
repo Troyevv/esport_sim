@@ -864,6 +864,8 @@ def match_input(p, roster_ids, personal_badges=None, portraits=None):
             kit["palette"]=palettes.get(kit["id"])
             domain["teams"][kit["id"]]["visual"]["kit"] = kit
             person["visual"]["fit"]=people[pid].get("portraitFit")
+            if photo := scene_portraits.embedded_photo(p, "players", pid, people[pid]):
+                person["visual"]["photo"] = photo
             if pid in full_photos:
                 person["visual"]["lineupPhoto"] = full_photos[pid]
             if pid in heads and not people[pid].get("appearance"):

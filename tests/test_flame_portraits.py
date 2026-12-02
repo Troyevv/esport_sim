@@ -189,3 +189,58 @@ def test_registered_colours_academy_and_unbranded_free_fallback():
         wardrobe.club_specs(pack, {}, None)[0]["youth"]["design"]
         == pack["teams"]["youth"]["kit"]
     )
+
+
+def test_imported_player_photo_and_staff_head_remain_local_and_credited(tmp_path):
+    import base64
+
+    from fastapi.testclient import TestClient
+    from backend import database
+    from backend.server import create_app
+    from tools.import_scene import starter
+
+    pack = starter()
+    pack["id"] = "personal-pictures"
+    pid = next(iter(pack["players"]))
+    sid = next(iter(pack["staff"]))
+    png = io.BytesIO()
+    Image.new("RGBA", (240, 280), (122, 85, 65, 123)).save(png, "PNG")
+    original = {
+        "image": "data:image/png;base64," + base64.b64encode(png.getvalue()).decode(),
+        "author": "Local artist",
+        "source": "https://example.org/studio",
+        "license": "CC0",
+        "changes": "",
+    }
+    pack["players"][pid]["photo"] = original
+    pack["staff"][sid]["appearance"] = original
+    origin = "http://127.0.0.1"
+    app = create_app(tmp_path / "career.sqlite")
+    with TestClient(app, base_url=origin, client=("127.0.0.1", 50000)) as client:
+
+        def install(edition):
+            return client.post(
+                "/api/database/import",
+                headers={"Origin": origin},
+                content=database.encode(database.envelope(edition)),
+            )
+
+        assert install(pack).status_code == 200
+        root = "/api/database/personal-pictures/1/media/"
+        for url in (root + "players/" + pid, root + "staff-appearance/" + sid):
+            response = client.get(url)
+            assert response.headers["content-type"] == "image/png"
+            assert response.content == png.getvalue()
+        domain = {"players": {pid: {}}, "teams": {}, "rosters": {}}
+        shown = scene_portraits.match_appearances(
+            domain, pack, app.state.store.portraits, {}
+        )[pid]
+        assert shown["photo"] == {**original, "image": root + "players/" + pid}
+        assert shown["head"].startswith("/api/portraits/flame/")
+        assert domain["players"][pid] == {}
+        pack["revision"] += 1
+        pack["staff"][sid]["appearance"] = {
+            **original,
+            "image": "https://example.org/photo.png",
+        }
+        assert install(pack).status_code == 422
