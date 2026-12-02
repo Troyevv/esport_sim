@@ -1,4 +1,4 @@
-import { isSynthetic } from "./FlamePortrait";
+import { isSynthetic, SyntheticCredit } from "./FlamePortrait";
 import { Avatar, Flag, Identity, type Visual } from "./SceneIdentity";
 import {
   roles,
@@ -137,7 +137,7 @@ export function ProfileHeading({
           <small>OVR</small>
         </div>
       )}
-      {generated && <small className="pf-credit">Синтетический портрет · OpenAI ImageGen</small>}
+      {generated && <small className="pf-credit"><SyntheticCredit head={visual?.head}/></small>}
       {asset && (
         <small className="pf-credit">
           <a href={asset.source} target="_blank" rel="noreferrer">

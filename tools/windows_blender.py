@@ -11,7 +11,6 @@ from urllib.request import Request, urlopen
 VERSION = "4.3.2"
 MSI = "blender-4.3.2-windows-x64.msi"
 SHA256 = "2c9326290887ef004fe71998d1fbb7fa6bc6f725d884f0e985e05c226f7db53c"
-URL = "https://download.blender.org/release/Blender4.3/" + MSI
 
 
 MIRRORS = (

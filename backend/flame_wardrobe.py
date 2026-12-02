@@ -12,6 +12,7 @@ from . import club_art
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "backend/data"
 TEMPLATES = json.loads((DATA / "kit-templates.json").read_bytes())
+BRAND_PALETTES = json.loads((DATA / "club-palettes.json").read_bytes())
 BADGE_SURFACES = json.loads((DATA / "badge-surfaces.json").read_bytes())
 NEUTRAL = {"primary": "#535d65", "accent": "#909a9d", "pattern": "plain"}
 PUBLIC = ROOT / "frontend/public"
@@ -124,11 +125,12 @@ def club_specs(pack, badges, personal):
         )
         mark = badge or parent or {}
         raw = image_bytes(local_badge(mark, personal))
-        brand = (
-            designs().get(t["name"])
-            or designs().get(org.get("name"))
-            or designs().get(senior.get("name"))
-        )
+        brand = None
+        for name in (t["name"], org.get("name"), senior.get("name")):
+            canonical = club_art.ALIASES.get(name, name)
+            brand = BRAND_PALETTES.get(canonical) or designs().get(canonical)
+            if brand:
+                break
         reference = parent if t.get("teamType") == "academy" and parent else mark
         brand_mark = None
         if reference and not reference.get("changes", "").startswith("Игровая эмблема"):
@@ -196,7 +198,9 @@ def compose(plate, design, logo, texture, rig, surface=None):
 
     base = np.array(Image.open(plate / "base.png").convert("RGB"))
     uv = (
-        cv2.imread(str(plate / "uv.png"), cv2.IMREAD_UNCHANGED)[:, :, ::-1].astype("f")
+        cv2.imdecode(
+            np.fromfile(plate / "uv.png", dtype=np.uint8), cv2.IMREAD_UNCHANGED
+        )[:, :, ::-1].astype("f")
         / 65535
     )
     mask = uv[:, :, 2]

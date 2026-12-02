@@ -1,4 +1,4 @@
-import { isSynthetic } from "./FlamePortrait";
+import { isSynthetic, SyntheticCredit } from "./FlamePortrait";
 import { useCareerViewTab } from "./CareerViewTab";
 import { RecentForm } from "./RecentForm";
 import { PlayerRole } from "./CareerIdentity";
@@ -732,7 +732,7 @@ export function EntityProfile({
       {staff && (
         <div className="staff-office">
           {isSynthetic(staff.visual.head) && (
-            <small>Синтетический портрет · OpenAI ImageGen</small>
+            <small><SyntheticCredit head={staff.visual.head}/></small>
           )}
           {c.office.people[id] && (
             <section className="surface panel-body">

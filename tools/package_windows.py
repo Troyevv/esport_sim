@@ -1,6 +1,8 @@
 """Build from a clean locked frontend dist and the installed packaging environment."""
 
 import hashlib
+import tarfile
+from urllib.request import urlretrieve
 from importlib.metadata import distribution
 import os
 import platform
@@ -100,12 +102,10 @@ def main():
     if not renderer or "Blender 4.3.2" not in subprocess.check_output([renderer, "--version"],text=True):
         raise SystemExit("Для автономной сборки нужен Blender 4.3.2. Укажите ESPORT_SIM_BLENDER.")
     shutil.copytree(Path(renderer).resolve().parent,output / "renderer",dirs_exist_ok=True)
-    from urllib.request import urlretrieve
     source_dir = output / "renderer-source"
     source_dir.mkdir(exist_ok=True)
     tarball=source_dir / "blender-4.3.2.tar.xz"
     urlretrieve("https://download.blender.org/source/"+tarball.name,tarball)
-    import tarfile
     with tarfile.open(tarball) as sources:
         if not any(n.endswith("/build_files/build_environment/cmake/versions.cmake") for n in sources.getnames()):
             raise RuntimeError("Неполный архив исходников Blender")
@@ -136,6 +136,15 @@ def main():
         name in modules for name in ("backend.match_ai", "backend.cs2_play", "backend.tactic_execution")
     ):
         raise RuntimeError("В ZIP обнаружена тестовая реализация матчевого ядра")
+    for name in ("numpy","scipy","pillow","opencv-contrib-python","resvg-py"):
+        dep=distribution(name)
+        for file in dep.files or []:
+            if file.is_absolute() or ".." in file.parts:
+                continue
+            if "licenses" in file.parts or file.name.upper().startswith(("LICENSE","COPYING","NOTICE")):
+                destination=output/"licenses"/name/file
+                destination.parent.mkdir(exist_ok=True,parents=True)
+                shutil.copyfile(dep.locate_file(file),destination)
     shutil.copyfile(ROOT / "LICENSE", output / "LICENSE")
     shutil.copyfile(ROOT / "native/vendor/embree4/LICENSE.txt", output / "LICENSE-Embree.txt")
     shutil.copyfile(ROOT / "docs" / "TACTICS.md", output / "TACTICS.md")
@@ -170,7 +179,7 @@ def main():
     ):
         doc = (ROOT / "docs" / name).read_text(encoding="utf-8")
         (output / name).write_text(
-            doc.replace("../backend/data/", "_internal/backend/data/").replace(
+            doc.replace("../backend/flame/", "_internal/backend/flame/").replace("../backend/data/", "_internal/backend/data/").replace(
                 "../frontend/public/scorebot/", "_internal/frontend/dist/scorebot/"
             ),
             encoding="utf-8",
@@ -185,6 +194,7 @@ def main():
         shutil.copyfile(ROOT / "tools" / "cs2_export" / name, exporter_source / name)
     screenshots = output / "screenshots"
     screenshots.mkdir(exist_ok=True)
+    shutil.copytree(ROOT / "docs/screenshots/r575", screenshots / "r575", dirs_exist_ok=True)
     shutil.copytree(ROOT / "docs" / "screenshots" / "r34", screenshots / "r34", dirs_exist_ok=True)
     shutil.copyfile(ROOT / "docs" / "screenshots" / "r41-bo1.webp", screenshots / "r41-bo1.webp")
     for source in sorted((ROOT / "docs" / "screenshots").glob("*.png")):

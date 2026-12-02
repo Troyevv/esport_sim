@@ -115,7 +115,10 @@ def render(
     uv = np.load(out / "uv.npy", allow_pickle=False)
     if uv[:, :, 2].max() < 62000:
         raise RuntimeError("Cycles не вернул координаты ткани")
-    cv2.imwrite(str(out / "uv.png"), uv[:, :, ::-1])
+    encoded, buffer = cv2.imencode(".png", uv[:, :, ::-1])
+    if not encoded:
+        raise RuntimeError("Не удалось записать координаты ткани")
+    (out / "uv.png").write_bytes(buffer.tobytes())
     raw = out / "planes.png"
     if meta["reuse_upper"]:
         with Image.open(shared / "portrait.png") as original, Image.open(raw) as torso:

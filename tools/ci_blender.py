@@ -1,6 +1,5 @@
 """Install Blender 4.3.2 from an upstream binary mirror and expose it to CI."""
 
-import hashlib
 import os
 import subprocess
 import sys

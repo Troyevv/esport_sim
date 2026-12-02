@@ -22,7 +22,7 @@ test("Ноябрьский срез, доступный флаг и клубна
       .getByRole("img", { name: "Франция", exact: true }),
   ).toBeVisible();
   await page.locator(".pf-heading").scrollIntoViewIfNeeded();
-  await expect(page.locator(".pf-heading .game-portrait")).toHaveAccessibleName(
+  await expect(page.locator(".pf-heading img.game-portrait")).toHaveAccessibleName(
     /Team Vitality/, {timeout:180000},
   );
   await expect(
@@ -34,7 +34,7 @@ test("Ноябрьский срез, доступный флаг и клубна
   await page.getByLabel("Комплект формы").selectOption({ label: "Astralis" });
   await page.locator(".kit-preview").scrollIntoViewIfNeeded();
   await expect(
-    page.locator(".kit-preview .game-portrait"),
+    page.locator(".kit-preview img.game-portrait"),
   ).toHaveAccessibleName(/Astralis/,{timeout:120000});
   expect(
     await page.evaluate(

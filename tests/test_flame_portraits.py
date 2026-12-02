@@ -48,6 +48,8 @@ def wait_frame(studio, ref, team):
     not blender_path(), reason="Blender 4.x required for the CPU rendering acceptance"
 )
 def test_transfer_new_person_reopen_and_neutral_geometry(tmp_path):
+    tmp_path = tmp_path / "Профиль студии"
+    tmp_path.mkdir()
     library = PortraitLibrary(tmp_path / "pictures.sqlite")
     p = scene()
     try:
@@ -158,3 +160,32 @@ def test_checkpoint_projection_preserves_save_and_registers_new_match_member(tmp
         assert changed["rookie"]["kit"]["id"] == "red"
     finally:
         library.close()
+
+
+def test_registered_colours_academy_and_unbranded_free_fallback():
+    pack = scene()
+    pack["organizations"] = {"org": {"name": "Vitality"}}
+    pack["teams"] = {
+        "main": {"name": "Vitality", "teamType": "main", "organization": "org"},
+        "youth": {"name": "Junior", "teamType": "academy", "organization": "org"},
+        "mongolz": {"name": "The MongolZ"},
+        "unknown": {"name": "Unbranded roster"},
+    }
+    clubs, _ = wardrobe.club_specs(pack, {}, None)
+    assert clubs["main"]["design"] == clubs["youth"]["design"]
+    assert (
+        clubs["main"]["design"]["accent"]
+        == wardrobe.designs()["Team Vitality"]["accent"]
+    )
+    assert (
+        clubs["mongolz"]["design"]["accent"]
+        == wardrobe.BRAND_PALETTES["The MongolZ"]["accent"]
+    )
+    assert clubs["unknown"]["design"] == wardrobe.NEUTRAL
+    pack["teams"]["youth"]["kit"] = dict(
+        primary="#123456", accent="#fedcba", pattern="panels"
+    )
+    assert (
+        wardrobe.club_specs(pack, {}, None)[0]["youth"]["design"]
+        == pack["teams"]["youth"]["kit"]
+    )
