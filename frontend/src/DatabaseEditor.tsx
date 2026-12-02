@@ -25,7 +25,7 @@ import "./database.css";
 import { PortraitImport } from "./PortraitImport";
 import { resolvePortrait, type PhotoAsset } from "./portraits";
 import {
-  attachArchiveClubs,
+  attachArchiveClubs, attachPalettes, paletteFor,
   archiveClubsFor,
   portraitCacheFor,
   attachPortraitCache,
@@ -280,13 +280,15 @@ export default function DatabaseEditor({ onClose, start, enabled, initial }: Pro
     const {
       package: p,
       portraits,
-      clubArt,
+      clubArt, palettes,
     } = (await request("/" + refKey(target))) as {
       package: Pack;
       portraits?: Record<string, PhotoAsset>;
       clubArt?: Record<string, PhotoAsset>;
+      palettes?: ReturnType<typeof paletteFor>;
     };
     attachPortraitCache(p, portraits || {});
+    attachPalettes(p,palettes || {});
     attachArchiveClubs(p, clubArt || {});
     setCatalog(list);
     setPack(p);
@@ -473,6 +475,7 @@ export default function DatabaseEditor({ onClose, start, enabled, initial }: Pro
           setPack((previous) => {
             if (!previous || refKey(previous) !== refKey(pack)) return previous;
             const next = { ...previous };
+            attachPalettes(next,paletteFor(previous));
             attachArchiveClubs(next, marks);
             attachPortraitCache(next, portraitCacheFor(previous));
             return next;
@@ -492,6 +495,7 @@ export default function DatabaseEditor({ onClose, start, enabled, initial }: Pro
             if (!previous || refKey(previous) !== refKey(pack)) return previous;
             const next = { ...previous };
             attachPortraitCache(next, cache);
+            attachPalettes(next,paletteFor(previous));
             attachArchiveClubs(next, archiveClubsFor(previous));
             return next;
           });
@@ -964,7 +968,7 @@ export default function DatabaseEditor({ onClose, start, enabled, initial }: Pro
                       {g === "teams" && (
                         <>
                           <KitEditor
-                            team={r}
+                            team={r} palette={paletteFor(pack)[at.id]}
                             id={at.id}
                             patch={patch}
                             currentBadge={

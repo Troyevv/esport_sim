@@ -334,4 +334,20 @@ def build():
 
 
 if __name__ == "__main__":
-    build()
+    import argparse
+    from backend.flame_wardrobe import TEMPLATES, template_image
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--template", choices=TEMPLATES)
+    parser.add_argument("--primary", default="#535d65")
+    parser.add_argument("--accent", default="#909a9d")
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    if args.template and args.output:
+        from re import fullmatch
+        if not all(fullmatch(r"#[0-9a-fA-F]{6}", color) for color in (args.primary,args.accent)):
+            parser.error("Use a six-digit RGB colour")
+        template_image(dict(pattern=args.template,primary=args.primary,accent=args.accent)).save(args.output)
+    elif args.template or args.output:
+        parser.error("--template and --output are required together")
+    else:
+        build()

@@ -1,3 +1,4 @@
+import { isSynthetic, SyntheticCredit } from "./FlamePortrait";
 import { Avatar, Flag, Identity, type Visual } from "./SceneIdentity";
 import {
   roles,
@@ -9,7 +10,7 @@ import {
   type Group,
 } from "./databaseModel";
 import "./profiles.css";
-import { resolvePortrait, photoLicenses, type PhotoRef } from "./portraits";
+import { explicitPhoto, resolvePortrait, photoLicenses, type PhotoRef } from "./portraits";
 
 // Read-only projections. Callers supply disclosed values or observation ranges.
 // No component in this module fetches an editor record or accepts a world/package.
@@ -114,8 +115,9 @@ export function ProfileHeading({
   context: string;
   rating?: number;
 }) {
-  const generated = visual?.head?.includes("/generated/");
-  const asset = generated || visual?.player && !visual.head ? null : resolvePortrait(photo);
+  const original = visual?.head?.startsWith("/api/portraits/flame/") && explicitPhoto(visual.photo);
+  const generated = isSynthetic(visual?.head) && !original;
+  const asset = original || (generated || visual?.player && !visual.head ? null : resolvePortrait(photo));
   return (
     <header className="pf-heading">
       <div className="pf-portrait">
@@ -136,7 +138,7 @@ export function ProfileHeading({
           <small>OVR</small>
         </div>
       )}
-      {generated && <small className="pf-credit">Синтетический портрет · OpenAI ImageGen</small>}
+      {generated && <small className="pf-credit"><SyntheticCredit head={visual?.head}/></small>}
       {asset && (
         <small className="pf-credit">
           <a href={asset.source} target="_blank" rel="noreferrer">

@@ -13,8 +13,11 @@
     "decision": "Сверен оригинальный клубный знак и описание прав на эту графическую версию.",
     "fileSource": "https://github.com/lootmarket/esport-team-logos/blob/6dcc356a2100385517101e11a07f8a5a0d5dbe9e/cs/100-thieves/100-thieves-logo.png",
     "kind": "original",
-    "sha256": "a986ceb80b693f322831e98ef12cc28554d88b83754bda535887f3a98d9dccdf",
-    "source": "https://commons.wikimedia.org/wiki/File:100_Thieves_logo_%28Version_2%29.svg"
+    "previousSha256": "a986ceb80b693f322831e98ef12cc28554d88b83754bda535887f3a98d9dccdf",
+    "reviewed": "2026-12-02",
+    "sha256": "d67026d14c6b8512a1548c7e736ff4e89276c7a6d1e78d429561c92480645468",
+    "source": "https://commons.wikimedia.org/wiki/File:100_Thieves_logo_%28Version_2%29.svg",
+    "upstreamSha256": "a84b505d931c6f5e571652d0b12819f87dba9e0953acdc20308edde8af332a3b"
   },
   "11mins": {
     "checked": [
@@ -64,8 +67,11 @@
     "fileSource": "https://github.com/Aut-sep/Astrbot-plugin-CS2-match-push/blob/77f36c61cacd85ff08cb2f08bc2260046e7d6b64/pages/management/logos/3dmax.png",
     "kind": "original",
     "license": "Условия 3DMAX",
-    "sha256": "7d85d214290558f9a0e21b54571e0bb2373f9cbb0961d7d90bd7f2e8bde830c6",
-    "source": "https://3dmax.gg/kits-medias/"
+    "previousSha256": "7d85d214290558f9a0e21b54571e0bb2373f9cbb0961d7d90bd7f2e8bde830c6",
+    "reviewed": "2026-12-02",
+    "sha256": "55fe19b87f07f98368c46a6710497cd7dd8bdd5a204052ae65200723fc0a61ba",
+    "source": "https://3dmax.gg/kits-medias/",
+    "upstreamSha256": "64db71a3d0217267abeb614fa1455471fae4de2428d1d40ab7e357b936a8760e"
   },
   "5star eSports": {
     "aliases": [
@@ -228,8 +234,11 @@
     "decision": "Сверен оригинальный клубный знак и описание прав на эту графическую версию.",
     "fileSource": "https://github.com/phantzzy/NoScope-Assets/blob/e023cb78488e35bdd6fe227de91a7dace7b073b0/Teams/Acend%20Club.png",
     "kind": "original",
-    "sha256": "0441687e150f7ef4b658fb8615713dd78e2a50c4b509b68aad3e3056afba9847",
-    "source": "https://commons.wikimedia.org/wiki/File:Acend_logo.png"
+    "previousSha256": "0441687e150f7ef4b658fb8615713dd78e2a50c4b509b68aad3e3056afba9847",
+    "reviewed": "2026-12-02",
+    "sha256": "36eafd45ea8ec2f3b41383d4a1aae0d472c04ddb96cf47580f9a0c91e6e9b074",
+    "source": "https://commons.wikimedia.org/wiki/File:Acend_logo.png",
+    "upstreamSha256": "d8579b9918e1b2a4768496ef872f56d577ce9c7ae676132a160a73a5568cd074"
   },
   "Aether": {
     "checked": [
@@ -266,8 +275,11 @@
     "decision": "Сверен оригинальный клубный знак и описание прав на эту графическую версию.",
     "fileSource": "https://github.com/phantzzy/NoScope-Assets/blob/e023cb78488e35bdd6fe227de91a7dace7b073b0/Teams/Alliance.png",
     "kind": "original",
-    "sha256": "bcfa560574ca095a5e13ac691a3ff041cc3dbe553522ed376eb1c7fb34dca126",
-    "source": "https://commons.wikimedia.org/wiki/File:Alliance_esports_logo.png"
+    "previousSha256": "bcfa560574ca095a5e13ac691a3ff041cc3dbe553522ed376eb1c7fb34dca126",
+    "reviewed": "2026-12-02",
+    "sha256": "a25ae49b13dd16001b2045de719535bb9d423140848d24ccc151cfc121900ca6",
+    "source": "https://commons.wikimedia.org/wiki/File:Alliance_esports_logo.png",
+    "upstreamSha256": "f2d7451d5a3227d76738e261ca3c3a398c00aabfb3ab2ceba88a34662f7b9005"
   },
   "Alter Ego": {
     "checked": [
@@ -307,8 +319,11 @@
     "decision": "Сверен оригинальный клубный знак и описание прав на эту графическую версию.",
     "fileSource": "https://github.com/lootmarket/esport-team-logos/blob/6dcc356a2100385517101e11a07f8a5a0d5dbe9e/cs/astralis/astralis-logo.png",
     "kind": "original",
-    "sha256": "88427598fef46dae82585becb59cd9fbed7d99ec253c46085a108ef2dc046fd4",
-    "source": "https://commons.wikimedia.org/wiki/File:Astralis_logo.svg"
+    "previousSha256": "88427598fef46dae82585becb59cd9fbed7d99ec253c46085a108ef2dc046fd4",
+    "reviewed": "2026-12-02",
+    "sha256": "8b68a3774f84a9cf30c54489563201d3fdec6a6254d7d3d5d529f3b7c7126e8b",
+    "source": "https://commons.wikimedia.org/wiki/File:Astralis_logo.svg",
+    "upstreamSha256": "608504b14cf94acdbb4d1c0895a1ba0248d21673e4637c4aea44faf761b73853"
   },
   "Atreides": {
     "checked": [
@@ -491,8 +506,11 @@
     "fileSource": "https://github.com/Aut-sep/Astrbot-plugin-CS2-match-push/blob/77f36c61cacd85ff08cb2f08bc2260046e7d6b64/pages/management/logos/big.png",
     "kind": "original",
     "license": "CC BY 3.0",
-    "sha256": "30fba03963a90441795312ee909765a3587af18423d03e99d5f57fb29dcc4b08",
-    "source": "https://commons.wikimedia.org/wiki/File:Big_clan_logo.jpg"
+    "previousSha256": "30fba03963a90441795312ee909765a3587af18423d03e99d5f57fb29dcc4b08",
+    "reviewed": "2026-12-02",
+    "sha256": "ee5c5d719a1b12d78370a9d437b320822776111fc1d8fb5f3156f1bf7f690c04",
+    "source": "https://commons.wikimedia.org/wiki/File:Big_clan_logo.jpg",
+    "upstreamSha256": "5cdb8411d017a2979ea8f77d27ca0f6fe52e62d2101afbc1e915358740f4a0e5"
   },
   "BIG Academy": {
     "author": "BIG CLAN",
@@ -510,9 +528,12 @@
     "fileSource": "https://github.com/Aut-sep/Astrbot-plugin-CS2-match-push/blob/77f36c61cacd85ff08cb2f08bc2260046e7d6b64/pages/management/logos/big.png",
     "kind": "original",
     "license": "CC BY 3.0",
-    "sha256": "30fba03963a90441795312ee909765a3587af18423d03e99d5f57fb29dcc4b08",
+    "previousSha256": "30fba03963a90441795312ee909765a3587af18423d03e99d5f57fb29dcc4b08",
+    "reviewed": "2026-12-02",
+    "sha256": "ee5c5d719a1b12d78370a9d437b320822776111fc1d8fb5f3156f1bf7f690c04",
     "sharedWith": "BIG",
-    "source": "https://commons.wikimedia.org/wiki/File:Big_clan_logo.jpg"
+    "source": "https://commons.wikimedia.org/wiki/File:Big_clan_logo.jpg",
+    "upstreamSha256": "5cdb8411d017a2979ea8f77d27ca0f6fe52e62d2101afbc1e915358740f4a0e5"
   },
   "BIG EQUIPA": {
     "author": "BIG CLAN",
@@ -529,9 +550,12 @@
     "fileSource": "https://github.com/Aut-sep/Astrbot-plugin-CS2-match-push/blob/77f36c61cacd85ff08cb2f08bc2260046e7d6b64/pages/management/logos/big.png",
     "kind": "original",
     "license": "CC BY 3.0",
-    "sha256": "30fba03963a90441795312ee909765a3587af18423d03e99d5f57fb29dcc4b08",
+    "previousSha256": "30fba03963a90441795312ee909765a3587af18423d03e99d5f57fb29dcc4b08",
+    "reviewed": "2026-12-02",
+    "sha256": "ee5c5d719a1b12d78370a9d437b320822776111fc1d8fb5f3156f1bf7f690c04",
     "sharedWith": "BIG",
-    "source": "https://commons.wikimedia.org/wiki/File:Big_clan_logo.jpg"
+    "source": "https://commons.wikimedia.org/wiki/File:Big_clan_logo.jpg",
+    "upstreamSha256": "5cdb8411d017a2979ea8f77d27ca0f6fe52e62d2101afbc1e915358740f4a0e5"
   },
   "BMZ": {
     "checked": [
@@ -1018,8 +1042,11 @@
     "decision": "Круглая монограмма клуба с подписью TEAM ENVY.",
     "fileSource": "https://github.com/phantzzy/NoScope-Assets/blob/e023cb78488e35bdd6fe227de91a7dace7b073b0/Teams/Team%20Envy.png",
     "kind": "original",
-    "sha256": "24fd254bb9ee236a6775e43f1e14b45cc512a7cdd429e4ed23fedc3cbd5b9582",
-    "source": "https://commons.wikimedia.org/wiki/File:Team_Envy_logo.svg"
+    "previousSha256": "24fd254bb9ee236a6775e43f1e14b45cc512a7cdd429e4ed23fedc3cbd5b9582",
+    "reviewed": "2026-12-02",
+    "sha256": "230684b913637a77441440b5d60dff809f49e1a7274ffa0f5840b7235ea880fa",
+    "source": "https://commons.wikimedia.org/wiki/File:Team_Envy_logo.svg",
+    "upstreamSha256": "46bfa9d50cea906e4142e8061b579147b5dbb5110eb3b17b057d5767593820d3"
   },
   "ESC": {
     "checked": [
@@ -1189,8 +1216,11 @@
     "decision": "Сверен оригинальный клубный знак и описание прав на эту графическую версию.",
     "fileSource": "https://github.com/lootmarket/esport-team-logos/blob/6dcc356a2100385517101e11a07f8a5a0d5dbe9e/cs/faze-clan/faze-clan-logo.png",
     "kind": "original",
-    "sha256": "1a924d9cd905f0083a70474ee9f045ce5a78dc8f8e3fa73eae58ff7101b40318",
-    "source": "https://commons.wikimedia.org/wiki/File:FaZe_Clan.png"
+    "previousSha256": "1a924d9cd905f0083a70474ee9f045ce5a78dc8f8e3fa73eae58ff7101b40318",
+    "reviewed": "2026-12-02",
+    "sha256": "9021d72420cf1ba913505820dfc4a2cc3ed2cfae135bc6489e379cba531b583f",
+    "source": "https://commons.wikimedia.org/wiki/File:FaZe_Clan.png",
+    "upstreamSha256": "15ecd7842526a02f2acff56a6a389652814d4a4de017df6c84c7c7932f480e43"
   },
   "Fake do Biru": {
     "checked": [
@@ -1293,8 +1323,11 @@
     "decision": "Сверен оригинальный клубный знак и описание прав на эту графическую версию.",
     "fileSource": "https://github.com/phantzzy/NoScope-Assets/blob/e023cb78488e35bdd6fe227de91a7dace7b073b0/Teams/FlyQuest.png",
     "kind": "original",
-    "sha256": "eaf10e5447bcbc5d48a90e31a634119766744d5574ac9cbc2510b4740175efb6",
-    "source": "https://commons.wikimedia.org/wiki/File:Flyquest_logo_2021.svg"
+    "previousSha256": "eaf10e5447bcbc5d48a90e31a634119766744d5574ac9cbc2510b4740175efb6",
+    "reviewed": "2026-12-02",
+    "sha256": "088a14618811f72945f6332e973b0d3cf3314879ff35035d9dc2ddb8fbf5e4b8",
+    "source": "https://commons.wikimedia.org/wiki/File:Flyquest_logo_2021.svg",
+    "upstreamSha256": "8aea8ff550da8829216a715aadcd651ceee55f1ee6253b63f29becb4b346e759"
   },
   "Fnatic": {
     "checked": [
@@ -1337,8 +1370,11 @@
     "fileSource": "https://github.com/Aut-sep/Astrbot-plugin-CS2-match-push/blob/77f36c61cacd85ff08cb2f08bc2260046e7d6b64/pages/management/logos/g2.png",
     "kind": "original",
     "license": "Условия G2 Esports",
-    "sha256": "83999d1f128c872259be040cdb050e61dec189ae3a56355cfb59dacf7448d789",
-    "source": "https://g2esports.com/pages/brand-guidelines"
+    "previousSha256": "83999d1f128c872259be040cdb050e61dec189ae3a56355cfb59dacf7448d789",
+    "reviewed": "2026-12-02",
+    "sha256": "bee0477433958f1a2cab280d6bbd089dbe7c1d47c673ada8edfd48074645227d",
+    "source": "https://g2esports.com/pages/brand-guidelines",
+    "upstreamSha256": "b75fa2c90ad0136fc8bdadd98fc291f75630cc62c03a81e2595f4cde5b709116"
   },
   "Gaimin Gladiators": {
     "checked": [
@@ -1459,8 +1495,11 @@
     "decision": "Сверен оригинальный клубный знак и описание прав на эту графическую версию.",
     "fileSource": "https://github.com/Aut-sep/Astrbot-plugin-CS2-match-push/blob/77f36c61cacd85ff08cb2f08bc2260046e7d6b64/pages/management/logos/heroic.png",
     "kind": "original",
-    "sha256": "ba318af426fe9e851136b0363392dac8e99ad329c5d6ff534d622a025dd6ee1a",
-    "source": "https://commons.wikimedia.org/wiki/File:Heroic_2023_logo.png"
+    "previousSha256": "ba318af426fe9e851136b0363392dac8e99ad329c5d6ff534d622a025dd6ee1a",
+    "reviewed": "2026-12-02",
+    "sha256": "a9fe23064710341d864c172dfc3610b87672aafac7fe1fbc845da9768db7948e",
+    "source": "https://commons.wikimedia.org/wiki/File:Heroic_2023_logo.png",
+    "upstreamSha256": "0d57fff9d13bad2809dacdcc95ef6ab524ea101b901cc749f853ea1a00d4a177"
   },
   "HEROIC Academy": {
     "checked": [
@@ -1475,9 +1514,12 @@
     "decision": "Академия использует тот же клубный знак HEROIC.",
     "fileSource": "https://github.com/Aut-sep/Astrbot-plugin-CS2-match-push/blob/77f36c61cacd85ff08cb2f08bc2260046e7d6b64/pages/management/logos/heroic.png",
     "kind": "original",
-    "sha256": "ba318af426fe9e851136b0363392dac8e99ad329c5d6ff534d622a025dd6ee1a",
+    "previousSha256": "ba318af426fe9e851136b0363392dac8e99ad329c5d6ff534d622a025dd6ee1a",
+    "reviewed": "2026-12-02",
+    "sha256": "a9fe23064710341d864c172dfc3610b87672aafac7fe1fbc845da9768db7948e",
     "sharedWith": "HEROIC",
-    "source": "https://commons.wikimedia.org/wiki/File:Heroic_2023_logo.png"
+    "source": "https://commons.wikimedia.org/wiki/File:Heroic_2023_logo.png",
+    "upstreamSha256": "0d57fff9d13bad2809dacdcc95ef6ab524ea101b901cc749f853ea1a00d4a177"
   },
   "HOTU": {
     "checked": [
@@ -1928,8 +1970,11 @@
     "decision": "Сверен оригинальный клубный знак и описание прав на эту графическую версию.",
     "fileSource": "https://github.com/lootmarket/esport-team-logos/blob/6dcc356a2100385517101e11a07f8a5a0d5dbe9e/cs/mibr/mibr-logo.png",
     "kind": "original",
-    "sha256": "45292efbe002c7f8bbd82723f6a3a3ba7753100e10b9d018ef1f494b86dbb006",
-    "source": "https://commons.wikimedia.org/wiki/File:Made_In_Brazil_logo.png"
+    "previousSha256": "45292efbe002c7f8bbd82723f6a3a3ba7753100e10b9d018ef1f494b86dbb006",
+    "reviewed": "2026-12-02",
+    "sha256": "1a0d09968cd6484e86e9c9130b8c42767c16a6934283f6d96b4594c604804eaa",
+    "source": "https://commons.wikimedia.org/wiki/File:Made_In_Brazil_logo.png",
+    "upstreamSha256": "43f82e53a28ec4f4715c94fdd7d3dfcdfcfc3f8573b661e09957122b1f367742"
   },
   "MIBR Academy": {
     "checked": [
@@ -1943,8 +1988,11 @@
     "decision": "Текстовый знак MIBR с обычной подписью ACADEMY.",
     "fileSource": "https://github.com/phantzzy/NoScope-Assets/blob/e023cb78488e35bdd6fe227de91a7dace7b073b0/Teams/MIBR%20Academy.png",
     "kind": "original",
-    "sha256": "8f8897640fa4500559fc1a73353f9665d516713f5cad7bb83e60d4af8c388e03",
-    "source": "https://commons.wikimedia.org/wiki/File:Made_In_Brazil_logo.png"
+    "previousSha256": "8f8897640fa4500559fc1a73353f9665d516713f5cad7bb83e60d4af8c388e03",
+    "reviewed": "2026-12-02",
+    "sha256": "45f349a2677546651ba25a23dc8b2803a47c2aae4242fb4092d5761159b58211",
+    "source": "https://commons.wikimedia.org/wiki/File:Made_In_Brazil_logo.png",
+    "upstreamSha256": "46fb41601b7956c2a08fb94c055754851ef152ba6429ce8ddb0b486698e5d825"
   },
   "MINLATE": {
     "checked": [
@@ -2114,8 +2162,11 @@
     "decision": "Сверен оригинальный клубный знак и описание прав на эту графическую версию.",
     "fileSource": "https://github.com/Aut-sep/Astrbot-plugin-CS2-match-push/blob/77f36c61cacd85ff08cb2f08bc2260046e7d6b64/pages/management/logos/nrg.png",
     "kind": "original",
-    "sha256": "1ee4820a638ad86610a17b3a5a953eef2a80e5b2ff688c43c2d22ed530f2d294",
-    "source": "https://commons.wikimedia.org/wiki/File:NRG_2024_logo.png"
+    "previousSha256": "1ee4820a638ad86610a17b3a5a953eef2a80e5b2ff688c43c2d22ed530f2d294",
+    "reviewed": "2026-12-02",
+    "sha256": "b4ca93c32e0805563158271132c2e189d8150310da7a624346e7eb7a31398452",
+    "source": "https://commons.wikimedia.org/wiki/File:NRG_2024_logo.png",
+    "upstreamSha256": "6fe835d3c22f6a1eec25f7ff602a26ad0b1ade1fbc88e09e82c687d02e9c9bc5"
   },
   "NT": {
     "checked": [
@@ -2141,8 +2192,11 @@
     "decision": "Сверен оригинальный клубный знак и описание прав на эту графическую версию.",
     "fileSource": "https://github.com/Aut-sep/Astrbot-plugin-CS2-match-push/blob/77f36c61cacd85ff08cb2f08bc2260046e7d6b64/pages/management/logos/navi.png",
     "kind": "original",
-    "sha256": "45db049005c7249166cd75ae8b6a7673ae4c668d95c15f19ce25f7ccac29a362",
-    "source": "https://commons.wikimedia.org/wiki/File:NAVI-Logo.svg"
+    "previousSha256": "45db049005c7249166cd75ae8b6a7673ae4c668d95c15f19ce25f7ccac29a362",
+    "reviewed": "2026-12-02",
+    "sha256": "a8714118e82c9df5020c27096e8be768ac448e833868c82b57ac71d14beb501b",
+    "source": "https://commons.wikimedia.org/wiki/File:NAVI-Logo.svg",
+    "upstreamSha256": "c9d4a7dbff785d0041f3af7ff5739e1cfdd07f704c508fec5cc1d767a34bb540"
   },
   "Natus Vincere Junior": {
     "checked": [
@@ -2158,8 +2212,11 @@
     "decision": "Текстовый знак NAVI с подписью JUNIOR.",
     "fileSource": "https://github.com/phantzzy/NoScope-Assets/blob/e023cb78488e35bdd6fe227de91a7dace7b073b0/Teams/Natus%20Vincere%20Junior.png",
     "kind": "original",
-    "sha256": "c80f84604be339e85ea7629dce5e669dadc4ed83fbb339bbade483d2086f5d77",
-    "source": "https://commons.wikimedia.org/wiki/File:NAVI-Logo.svg"
+    "previousSha256": "c80f84604be339e85ea7629dce5e669dadc4ed83fbb339bbade483d2086f5d77",
+    "reviewed": "2026-12-02",
+    "sha256": "e427b918937025254f00a558498c319fb89bc41abb3722e8158bd18483fca0b5",
+    "source": "https://commons.wikimedia.org/wiki/File:NAVI-Logo.svg",
+    "upstreamSha256": "b374df9315f2d5f8ae46b7ad3d3ebeca363ca56640438ff784d499474e504838"
   },
   "Nemiga Gaming": {
     "checked": [
@@ -2254,8 +2311,11 @@
     "decision": "Самостоятельный знак OG без логотипа спонсора.",
     "fileSource": "https://github.com/phantzzy/NoScope-Assets/blob/e023cb78488e35bdd6fe227de91a7dace7b073b0/Teams/OG.png",
     "kind": "original",
-    "sha256": "0461e16be625299c51805042a239975fe8913080e6cccf13a34dd2d495456c48",
-    "source": "https://commons.wikimedia.org/wiki/File:OG_esports_Logo.png"
+    "previousSha256": "0461e16be625299c51805042a239975fe8913080e6cccf13a34dd2d495456c48",
+    "reviewed": "2026-12-02",
+    "sha256": "816700d009c2ec8d1598ad9e5f5afb6105659fc59731cc3e9d6dfedf14e1bf3e",
+    "source": "https://commons.wikimedia.org/wiki/File:OG_esports_Logo.png",
+    "upstreamSha256": "ab50b96b9d688b27f13cdcb9c774a5472e8afc7359a430cf2388902b0a0957e6"
   },
   "OMEGA": {
     "checked": [
@@ -2817,8 +2877,11 @@
     "fileSource": "https://github.com/Aut-sep/Astrbot-plugin-CS2-match-push/blob/77f36c61cacd85ff08cb2f08bc2260046e7d6b64/pages/management/logos/spirit.png",
     "kind": "original",
     "license": "Условия Team Spirit",
-    "sha256": "186288ad4d661483ff4222c2adf9160ae88d19cb293abf997f505afbd6833455",
-    "source": "https://teamspirit.gg/press-kit_EN.pdf"
+    "previousSha256": "186288ad4d661483ff4222c2adf9160ae88d19cb293abf997f505afbd6833455",
+    "reviewed": "2026-12-02",
+    "sha256": "f2c30c6a72bae92009019063a723c3060854bb371b8dc088a197f126fa7ce948",
+    "source": "https://teamspirit.gg/press-kit_EN.pdf",
+    "upstreamSha256": "43e4b2625b39df4aa2c99d333b46f45bb7550400893c564e7cb6767f9c81a4e9"
   },
   "Team Spirit Academy": {
     "checked": [
@@ -3358,9 +3421,12 @@
     "decision": "Академия использует клубный знак paiN Gaming.",
     "fileSource": "https://github.com/phantzzy/NoScope-Assets/blob/e023cb78488e35bdd6fe227de91a7dace7b073b0/Teams/paIN%20Gaming.png",
     "kind": "original",
-    "sha256": "56526c2b43e6d1fb0cc3e148cce44fc3f3b01a612f0e44b063b46c44ea6ff83b",
+    "previousSha256": "56526c2b43e6d1fb0cc3e148cce44fc3f3b01a612f0e44b063b46c44ea6ff83b",
+    "reviewed": "2026-12-02",
+    "sha256": "46a34d6c3794f6bb6ffaac47dbeaf4732ed3ed90bfad32472b34f06a655774d6",
     "sharedWith": "paiN Gaming",
-    "source": "https://commons.wikimedia.org/wiki/File:PaiN_Gaming_logo.svg"
+    "source": "https://commons.wikimedia.org/wiki/File:PaiN_Gaming_logo.svg",
+    "upstreamSha256": "077cf3e5bd769c12689689fec7248376bfd68ccd7108ff4cef70f6c6778ffdf2"
   },
   "paiN Gaming": {
     "checked": [
@@ -3376,8 +3442,11 @@
     "decision": "Сверен оригинальный клубный знак и описание прав на эту графическую версию.",
     "fileSource": "https://github.com/phantzzy/NoScope-Assets/blob/e023cb78488e35bdd6fe227de91a7dace7b073b0/Teams/paIN%20Gaming.png",
     "kind": "original",
-    "sha256": "56526c2b43e6d1fb0cc3e148cce44fc3f3b01a612f0e44b063b46c44ea6ff83b",
-    "source": "https://commons.wikimedia.org/wiki/File:PaiN_Gaming_logo.svg"
+    "previousSha256": "56526c2b43e6d1fb0cc3e148cce44fc3f3b01a612f0e44b063b46c44ea6ff83b",
+    "reviewed": "2026-12-02",
+    "sha256": "46a34d6c3794f6bb6ffaac47dbeaf4732ed3ed90bfad32472b34f06a655774d6",
+    "source": "https://commons.wikimedia.org/wiki/File:PaiN_Gaming_logo.svg",
+    "upstreamSha256": "077cf3e5bd769c12689689fec7248376bfd68ccd7108ff4cef70f6c6778ffdf2"
   },
   "regain": {
     "checked": [

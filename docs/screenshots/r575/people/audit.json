@@ -1,0 +1,214 @@
+{
+  "records": {
+    "players": 1715,
+    "staff": 44
+  },
+  "unique_head_meshes": 1759,
+  "unique_face_pixels": 1759,
+  "grooms": {
+    "crew_fade": 102,
+    "ponytail01": 61,
+    "culturalibre_hair_02": 119,
+    "bob01": 68,
+    "rehmanpolanski_hair_bun_brown": 61,
+    "short02": 135,
+    "toigo_curled_under_bob": 61,
+    "afro01": 126,
+    "toigo_inverted_bob_with_bangs": 45,
+    "toigo_blunt_bob": 74,
+    "short04": 104,
+    "bob02": 69,
+    "long01": 53,
+    "temple_fade": 93,
+    "short01": 135,
+    "braid01": 60,
+    "receding_crop": 22,
+    "short03": 86,
+    "culturalibre_hair_01": 51,
+    "sonntag78_junglebook_hair": 49,
+    "cortu_straight_bangs": 59,
+    "toigo_blunt_bob_with_bangs": 49,
+    "buzz": 77
+  },
+  "facial_hair": {
+    "moustache_stubble": 108,
+    "clean": 671,
+    "stubble": 261,
+    "full": 93,
+    "goatee": 101,
+    "shadow": 218,
+    "boxed": 142,
+    "moustache": 106,
+    "chinstrap": 59
+  },
+  "model_morphology": {
+    "M": 1414,
+    "F": 345
+  },
+  "model_age": {
+    "18–24": 1168,
+    "25–34": 547,
+    "35–49": 27,
+    "50+": 17
+  },
+  "minimum_phash_distance": 12,
+  "phash_bits": 143,
+  "closest": [
+    {
+      "distance": 12,
+      "people": [
+        [
+          "TeXaSs",
+          "steam-76561198150012805"
+        ],
+        [
+          "versa",
+          "steam-76561199819428398"
+        ]
+      ]
+    },
+    {
+      "distance": 14,
+      "people": [
+        [
+          "MUTiRiS",
+          "steam-76561197997981170"
+        ],
+        [
+          "soloooS.",
+          "steam-76561199179801702"
+        ]
+      ]
+    },
+    {
+      "distance": 14,
+      "people": [
+        [
+          "hatex",
+          "steam-76561198014972682"
+        ],
+        [
+          "ad0rfin",
+          "steam-76561198077799981"
+        ]
+      ]
+    },
+    {
+      "distance": 14,
+      "people": [
+        [
+          "Red1many",
+          "steam-76561198054552109"
+        ],
+        [
+          "Myggis",
+          "steam-76561198356681838"
+        ]
+      ]
+    },
+    {
+      "distance": 14,
+      "people": [
+        [
+          "spooke",
+          "steam-76561198079183361"
+        ],
+        [
+          "nikz",
+          "steam-76561198167081040"
+        ]
+      ]
+    },
+    {
+      "distance": 16,
+      "people": [
+        [
+          "dezl3bio",
+          "p-4af05ca0c72ddc90f6d0"
+        ],
+        [
+          "Kair0s",
+          "steam-76561198339924642"
+        ]
+      ]
+    },
+    {
+      "distance": 16,
+      "people": [
+        [
+          "DAN9ARMATURA",
+          "p-4e3aae1ed94c40542f51"
+        ],
+        [
+          "sL1m3",
+          "steam-76561198271837152"
+        ]
+      ]
+    },
+    {
+      "distance": 16,
+      "people": [
+        [
+          "tender",
+          "steam-76561197993724724"
+        ],
+        [
+          "L1haNg",
+          "steam-76561199016206318"
+        ]
+      ]
+    },
+    {
+      "distance": 16,
+      "people": [
+        [
+          "wolfy",
+          "steam-76561198007789991"
+        ],
+        [
+          "Bloody",
+          "steam-76561198930244994"
+        ]
+      ]
+    },
+    {
+      "distance": 16,
+      "people": [
+        [
+          "HEN1",
+          "steam-76561198018027263"
+        ],
+        [
+          "Dementor",
+          "steam-76561198103921828"
+        ]
+      ]
+    },
+    {
+      "distance": 16,
+      "people": [
+        [
+          "Lucky",
+          "steam-76561198031890115"
+        ],
+        [
+          "NOPEEJ",
+          "steam-76561198160794709"
+        ]
+      ]
+    },
+    {
+      "distance": 16,
+      "people": [
+        [
+          "sasukeqo",
+          "steam-76561198041379059"
+        ],
+        [
+          "vanilla",
+          "steam-76561198135164126"
+        ]
+      ]
+    }
+  ]
+}

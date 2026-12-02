@@ -1,10 +1,13 @@
+import badgeSurfaces from "../../backend/data/badge-surfaces.json";
+import templates from "../../backend/data/kit-templates.json";
+import { FlamePortrait, type Fit } from "./FlamePortrait";
 import { useId, useRef, useEffect, useState } from "react";
 
 import {
   mapBounds,
   portraitFrame,
   tailor,
-  useFittedFabric,
+  useFittedFabric, useImportedSeat,
   shoulderFrame,
 } from "./portraitAnatomy";
 import calibrations from "./portraitFit.json";
@@ -25,13 +28,13 @@ const catalogue: Record<
   { name: string; source: string | null; badgeX: number; rig?: GarmentRig }
 > = drawings;
 export function artwork(kit?: ClubKit | null) {
-  return kit && !kit.design ? catalogue[kit.id] : undefined;
+  return kit && !kit.design && catalogue[kit.id]?.source ? catalogue[kit.id] : undefined;
 }
 
 export type KitDesign = {
   primary: string;
   accent: string;
-  pattern: "plain" | "sash" | "panels" | "chevron";
+  pattern: keyof typeof templates;
 };
 export type ClubKit = {
   id: string;
@@ -39,29 +42,20 @@ export type ClubKit = {
   badge?: string | null;
   badgeLicense?: string | null;
   design?: KitDesign | null;
+  palette?: KitDesign | null;
 };
 export function badgeSurface(name: string, license?: string | null) {
   if (license === "Условия Team Spirit") return "#000";
-  if (
-    license === "PD-textlogo" &&
-    ["ENVY", "100 Thieves", "MIBR Academy"].includes(name)
-  )
-    return "#dae0de";
+  if (license === "PD-textlogo" || license?.startsWith("CC BY")) {
+    return (badgeSurfaces as Record<string,string>)[name];
+  }
   return undefined;
 }
 export const neutralKit: KitDesign = {
-  primary: "#555f69",
-  accent: "#808992",
+  primary: "#535d65",
+  accent: "#909a9d",
   pattern: "plain",
 };
-const palettes = [
-  "#1e6679",
-  "#713856",
-  "#514790",
-  "#285749",
-  "#384976",
-  "#8d4b31",
-];
 const signature: Record<string, [string, string, KitDesign["pattern"]]> = {
   vitality: ["#272829", "#ffda24", "chevron"],
   "team vitality": ["#272829", "#ffda24", "chevron"],
@@ -76,35 +70,21 @@ const signature: Record<string, [string, string, KitDesign["pattern"]]> = {
 export function kitDesign(club?: ClubKit | null): KitDesign {
   if (!club) return neutralKit;
   if (club.design) return club.design;
+  if (club.palette) return club.palette;
   const preset = signature[club.name.toLowerCase()];
   if (preset)
     return { primary: preset[0], accent: preset[1], pattern: preset[2] };
-  const seed = Array.from(club.id).reduce(
-    (a, c) => (31 * a + c.charCodeAt(0)) >>> 0,
-    0,
-  );
-  return {
-    primary: palettes[seed % palettes.length],
-    accent: "#d2d8dd",
-    pattern: (["panels", "chevron", "sash"] as const)[seed % 3],
-  };
+  return neutralKit;
 }
 
 // The normalized RGBA face is a replaceable input. The same geometry accepts a
 // future generated appearance. Membership and all clothing live outside it.
-export function GamePortrait({
-  name,
-  head,
-  kit,
-  showShoulders = false,
-  staff = false,
-}: {
-  name: string;
-  showShoulders?: boolean;
-  staff?: boolean;
-  head?: string | null;
-  kit?: ClubKit | null;
-}) {
+type PortraitProps = {name:string;showShoulders?:boolean;staff?:boolean;head?:string|null;kit?:ClubKit|null;fit?:Fit};
+export function GamePortrait(props: PortraitProps) {
+  if (props.head?.startsWith("/api/portraits/flame/")) return <FlamePortrait {...props} head={props.head}/>;
+  return <LayeredPortrait {...props}/>;
+}
+function LayeredPortrait({name, head, kit, showShoulders=false, staff=false, fit:adjust}: PortraitProps) {
   const id = useId().replace(/:/g, "_");
   const [badHead, setBadHead] = useState("");
   const [badBadge, setBadBadge] = useState("");
@@ -122,7 +102,7 @@ export function GamePortrait({
     ? Number(measured[1]) * (camera ? camera[2] / 240 : 1)
     : undefined;
   const art = artwork(kit);
-  const personal = useGarment(art ? kit?.id : undefined);
+  const personal = useGarment(kit?.design ? undefined : kit?.id);
   const [failedCloth, setFailedCloth] = useState("");
   const pattern =
     art && kit ? "/portraits/kits/" + kit.id + ".webp" : undefined;
@@ -133,9 +113,10 @@ export function GamePortrait({
   const garment = photographed?.sha256 || (art && kit ? kit.id : "neutral");
   const fitted =
     digest && badHead !== head ? tailor(digest, garment) : undefined;
+  const seat=useImportedSeat(frame || fit ? null : head);
   const rig = photographed?.rig || art?.rig || stockRig;
-  const scale = 246 / rig.span;
-  const clothTransform = `translate(${rig.seat[0]} ${rig.seat[1]}) scale(${scale}) translate(${-rig.collar[0]} ${-rig.collar[1]})`;
+  const scale = (seat?.scale || 1) * 246 / rig.span;
+  const clothTransform = `translate(${rig.seat[0]+(seat?.x || 0)} ${rig.seat[1]+(seat?.y || 0)}) scale(${scale}) translate(${-rig.collar[0]} ${-rig.collar[1]})`;
   const box = {
     width: rig.width,
     height: rig.height,
@@ -167,12 +148,6 @@ export function GamePortrait({
     ? { x: badgeX - 20, y: 180, width: 40, height: 40 }
     : { x: badgeX - 12, y: 187, width: 24, height: 24 };
   const surface = kit && badgeSurface(kit.name, kit.badgeLicense);
-  const paths = {
-    plain: "",
-    sash: "M29 174l18-18 163 106-19 23z",
-    panels: "M0 168l42-11 22 17-29 84H0z M240 168l-42-11-22 17 29 84h35z",
-    chevron: "M-6 160l63 5 63 45 63-45 63-5v13l-60 7-66 48-66-48-60-7z",
-  };
   const href = (s: string) => "url(#" + id + s + ")";
   const surfaceImage = textile || "/portraits/jersey.webp";
   const smooth = useFittedFabric(
@@ -316,7 +291,7 @@ export function GamePortrait({
         {tint("cloth", design.primary)}
         {tint("trim", design.accent)}
         <clipPath id={id + "panel"}>
-          <path d={paths[design.pattern]} />
+          <path d={templates[design.pattern].path} />
         </clipPath>
         <linearGradient
           id={id + "silhouette"}
@@ -362,7 +337,7 @@ export function GamePortrait({
           </g>
         </g>
       )}
-      <g data-layer="kit" transform={!staff && head?.includes("/generated/") ? "translate(0 8)" : undefined}>
+      <g data-layer="kit" transform={adjust && Object.keys(adjust).length ? `translate(120 ${157+(adjust.height||0)+(adjust.collar||0)}) rotate(${adjust.tilt||0}) scale(${1+(adjust.shoulders||0)*.01} 1) translate(-120 -157)` : !staff && head?.includes("/generated/") ? "translate(0 8)" : undefined}>
         {smooth && (
           <g filter={textile ? undefined : href("cloth")}>{placedFabric}</g>
         )}
