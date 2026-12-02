@@ -48,6 +48,22 @@ OpeningMap::OpeningMap(std::shared_ptr<const Objectives> objectives, const std::
         }
 }
 
+bool OpeningMap::connected(AreaId start, AreaId end) const {
+    const auto key = std::pair{start, end};
+    {
+        std::scoped_lock lock(geometry_mutex_);
+        if (auto it = connections_.find(key); it != connections_.end())
+            return it->second;
+    }
+    // Only static directed reachability, without an actor's exclusions or temporary obstacles.
+    const bool result = objectives_->map().graph().route(start, end, {}, {}).has_value();
+    std::scoped_lock lock(geometry_mutex_);
+    if (connections_.size() >= 4096)
+        connections_.clear();
+    connections_.emplace(key, result);
+    return result;
+}
+
 Json OpeningMap::call(Json &w, Json &captain, const Json &buy, std::string site, std::string style,
                       const Json &coach) const {
     const auto &player = player_for(w, captain);
@@ -189,7 +205,7 @@ Json OpeningMap::attack_orders(const Json &w, const std::string &site, int lane,
                 auto role = a->at("playingRole").get<std::string>();
                 auto it = costs.find(a->at("navArea").get<AreaId>());
                 double travel = it == costs.end() ? infinity : it->second / nav.unit();
-                return std::tuple{role == "entry", role == "support", role != "lurker",
+                return std::tuple{role == "entry" || a->value("sideRole", std::string{}) == "second", role == "support", role != "lurker",
                                   travel, a->at("slot").get<int>()};
             };
             std::stable_sort(candidates.begin(), candidates.end(), [&](auto a, auto b) { return fit(a) < fit(b); });
@@ -198,6 +214,7 @@ Json OpeningMap::attack_orders(const Json &w, const std::string &site, int lane,
         }
     }
     Json slots = Json::array();
+    std::set<Point> assigned_cover;
     auto reachable = [&](const Point &start, const std::vector<Point> &options) -> std::optional<Point> {
         auto from = nav.locate(start);
         if (from)
@@ -243,9 +260,25 @@ Json OpeningMap::attack_orders(const Json &w, const std::string &site, int lane,
         }
         std::vector<Point> covers;
         for (auto &[id, p] : orders_.holds.at(site))
-            if (distance(p, plant) < 55 && nav.graph().route(start, id, {}, {}))
+            if (distance(p, plant) < 55 && connected(start, id))
                 covers.push_back(p);
         Point hold = covers.empty() ? plant : covers.at((i + lane * 3) % covers.size());
+        if (!covers.empty() && a->contains("playingStyle")) {
+            // Choose standoff distance among reachable cover positions for the planned site.
+            // The actor still reacts to the carrier, contacts and the objective timer.
+            const auto &manner = a->at("playingStyle");
+            const bool reserve = a->at("closer") == true && squad.size() > 1;
+            const double desired = reserve || manner == "positional" || manner == "patient" ? 42.
+                                 : manner == "aggressive" || manner == "active" ? 16. : 28.;
+            auto rank = [&](const Point &p) {
+                return std::pair{assigned_cover.contains(p), std::abs(distance(p, plant) - desired)};
+            };
+            hold = *std::min_element(covers.begin(), covers.end(), [&](const Point &l, const Point &r) {
+                return rank(l) < rank(r);
+            });
+            if (a->at("hp") != 0)
+                assigned_cover.insert(hold);
+        }
         std::vector<Point> plants;
         for (auto id : orders_.plants.at(site))
             plants.push_back(nav.center(id));
