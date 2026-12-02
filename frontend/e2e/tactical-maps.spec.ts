@@ -35,7 +35,7 @@ if (process.env.ESPORT_TACTICAL_MAPS)
     await page.addInitScript(() => {
       const w = window as unknown as { frames3d: number[] };
       w.frames3d = [];
-      // One instanced draw per body part. Count at most one submitted frame per vsync.
+      // The depth/color compositing quad submits an indexed draw even on an empty floor.
       const realRAF = window.requestAnimationFrame.bind(window);
       let at = 0;
       window.requestAnimationFrame = (cb) =>
@@ -44,8 +44,8 @@ if (process.env.ESPORT_TACTICAL_MAPS)
           cb(t);
         });
       const gl = WebGL2RenderingContext.prototype,
-        draw = gl.drawElementsInstanced;
-      gl.drawElementsInstanced = function (...args) {
+        draw = gl.drawElements;
+      gl.drawElements = function (...args) {
         if (
           at &&
           w.frames3d.at(-1) !== at &&
@@ -185,6 +185,9 @@ if (process.env.ESPORT_TACTICAL_MAPS)
           await tactical.screenshot({
             path: join(output, map.id + "-upper.png"),
           });
+          await button("Настройки камеры").click();
+          await page.getByLabel("Этаж", { exact: true }).selectOption("auto");
+          await button("Закрыть").click();
         }
         expect((await state()).world).toEqual(paused.world);
         await button("1×").click();
