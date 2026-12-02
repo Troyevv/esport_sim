@@ -138,11 +138,15 @@ std::string OpeningMap::draft(const Json &w, Json &captain, Json &plan, const Js
     Json jobs = Json::object();
     for (auto p : sorted) {
         int slot = p->at("slot");
-        auto z = zones.at(slot);
+        auto z = zones.at(fallback.at(slot).value("formationSeat", slot));
         std::string site = site_for(z);
         auto &original = fallback.at(slot);
         if (original.at("site") != site) {
-            auto &base = fallback.at(site == "A" ? 0 : 1);
+            const auto first_seat = site == "A" ? 0 : 1;
+            auto anchor = std::find_if(fallback.begin(), fallback.end(), [&](const Json &r) {
+                return r.value("formationSeat", -1) == first_seat;
+            });
+            auto &base = anchor == fallback.end() ? fallback.at(first_seat) : *anchor;
             int lane = base.at("lane");
             Json relief;
             for (const auto &[q, watch] : angles(site, lane, sites_.at(site), "site")) {
@@ -201,8 +205,9 @@ std::string OpeningMap::draft(const Json &w, Json &captain, Json &plan, const Js
                 continue;
             ordered(members, [&](auto p) {
                 const auto &s = skills(w, p);
-                return -(s.at("map_control").template get<int>() + s.at("decisions").template get<int>() -
-                         distance(xyz(*p), jobs.at(id(p)).at("gate").template get<Point>()) / 3);
+                auto role = p->value("sideRole", std::string{});
+                return std::tuple{role == "anchor", role != "aggressor", -(s.at("map_control").template get<int>() + s.at("decisions").template get<int>() -
+                         distance(xyz(*p), jobs.at(id(p)).at("gate").template get<Point>()) / 3)};
             });
             if (path(nav, xyz(*members[1]), jobs.at(id(members[0])).at("gate").template get<Point>()))
                 pair_up(members[0], members[1], false);
@@ -340,7 +345,7 @@ void OpeningMap::equip_defense(const Json &w, Json &plan, const Json &cfg) const
     if (collective_defense(w)) {
         const Json *keeper = nullptr;
         auto rank = [&](const Json *p) {
-            return std::tuple{p->at("utility").size(), p->at("slot") == 4,
+            return std::tuple{p->at("utility").size(), formation_seat(*p) == 4,
                               skills(w, p).at("support").get<int>()};
         };
         for (auto p : squad)

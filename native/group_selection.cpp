@@ -100,7 +100,7 @@ Json AgentTurn::nominate_group(const Point &origin, const Point &aim, Tick until
             cost += standing ? 2 : 16;
         if (auto threat = recent_call(id, "contact", 15); threat && threat->at("state") == "help")
             cost += 20;
-        if (role == "support" || (report && report->value("hasUtility", false)))
+        if (role == "support" || mate->value("sideRole", std::string{}) == "second" || (report && report->value("hasUtility", false)))
             cost -= 5;
         if (!grid && side == "T" && home.at("lane") == job.at("lane"))
             cost -= 8;

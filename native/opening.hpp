@@ -1,10 +1,18 @@
 #pragma once
 #include "objectives.hpp"
+#include <mutex>
 
 namespace esport {
 inline bool collective_attack(const Json &world) { return world.value("agentPolicy", 0) >= 8; }
 inline bool collective_defense(const Json &world) { return world.value("agentPolicy", 0) >= 10; }
 inline bool revised_defense(const Json &world) { return world.value("agentPolicy", 0) >= 11; }
+inline int formation_seat(const Json &actor) {
+    return actor.value("formationSeat", actor.at("slot").get<int>());
+}
+inline int anchor_slot(const Json &actor) {
+    const int slot = actor.at("slot");
+    return actor.value("anchorSlot", slot == 2 || slot == 3 ? slot - 2 : -1);
+}
 using Contest = std::pair<std::map<AreaId, double>, double>;
 using ContestTable = std::map<std::string, std::array<Contest, 2>>;
 using Stations = std::map<std::string, std::vector<Point>>;
@@ -51,6 +59,12 @@ class OpeningMap {
     Json default_probe(const Json &w, const Json &plan, const Json &cfg) const;
 
   private:
+    // Terrain, static cover and legal plant samples are immutable for this arena.
+    using AngleKey = std::tuple<std::string, int, Point, std::string>;
+    bool connected(AreaId start, AreaId end) const;
+    mutable std::mutex geometry_mutex_;
+    mutable std::map<std::pair<AreaId, AreaId>, bool> connections_;
+    mutable std::map<AngleKey, Angles> angle_cache_;
     std::shared_ptr<const Objectives> objectives_;
     Json profile_, defense_;
     ContestTable contest_;

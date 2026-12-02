@@ -81,6 +81,9 @@ export type Career = Summary & {
   progress: { done: number; total: number } | null;
   error: string | null;
   roster: Player[];
+  rolePlan: import("./RosterAssignments").RolePlan;
+  dutyMaps: string[];
+  bombCarriers: Record<string, string>;
   teamRating: number;
   competitions?: boolean;
   watchFixture?:string|null;

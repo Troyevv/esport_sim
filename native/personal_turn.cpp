@@ -206,8 +206,8 @@ Json AgentTurn::personal_decision() {
     if (side == "CT") {
         if (!grid)
             site = assignment(plan, a, squad).at("site");
-        else if (slot != 4)
-            site = slot % 2 == 0 ? "A" : "B";
+        else if (formation_seat(a) != 4)
+            site = formation_seat(a) % 2 == 0 ? "A" : "B";
         if (planted && !a.at("heardSite").empty())
             site = a.at("heardSite");
         else if (planted && !plan.at("reinforce").empty())
@@ -247,6 +247,20 @@ Json AgentTurn::personal_decision() {
         .reload_exposure = reload_exposure,
         .confidence = certainty,
     };
+    if (a.contains("sideRole")) {
+        const auto &style = a.at("playingStyle");
+        const auto &assignment = a.at("sideRole");
+        situation.entry = assignment == "entry" || assignment == "aggressor";
+        situation.support = assignment == "support" || assignment == "second" || assignment == "anchor" ||
+                            (style == "information" && situation.remembered);
+        // Preference for taking the next contact, without changing aim, damage or skills.
+        if (style == "active" || style == "aggressive")
+            situation.entry = true;
+        if (style == "positional" || style == "patient" || (a.at("closer") == true && squad.size() > 1))
+            situation.support = true;
+        if (style == "mobile" && !situation.contacts && !situation.remembered)
+            situation.committed = true;
+    }
     const std::string duty_kind = a.contains("coachOrder") ? a.at("coachOrder").at("kind").get<std::string>() : "";
     if (a.contains("mind")) {
         const auto &mind = a.at("mind");

@@ -178,7 +178,7 @@ std::optional<Point> AgentTurn::flank(Json &order, const Json &home) {
     if (!order.contains("flank")) {
         order["flank"] = nullptr;
         bool ahead = active(home, "screen") && distance(pos, home.at("screen").at("hold").get<Point>()) <= 30;
-        if ((!ahead && slot < 2) || timer < 125 ||
+        if ((!ahead && formation_seat(a) < 2) || timer < 125 ||
             skills.at("map_control").get<int>() + skills.at("decisions").get<int>() < 115 ||
             std::ranges::none_of(
                 squad, [&](auto m) { return m != &a && distance(actor_point(*m), goal) < 65; }))

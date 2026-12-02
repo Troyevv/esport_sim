@@ -53,8 +53,9 @@ Json AgentTurn::opening_decision() {
     auto support = lookup(job.value("partner", Json(nullptr)));
     if (support && relief(plan, *support))
         support = nullptr;
-    if (plan.contains("defenseCall") && (slot == 2 || slot == 3) &&
-        &assignment(plan, a, squad) == &plan.at("orders").at("slots").at(slot - 2))
+    const int anchor = anchor_slot(a);
+    if (plan.contains("defenseCall") && anchor >= 0 &&
+        &assignment(plan, a, squad) == &plan.at("orders").at("slots").at(anchor))
         return nullptr;
     if (relief(plan, a) || plan.at("reinforce") == job.at("site")) {
         job["reason"] = "Приказ на усиление";
