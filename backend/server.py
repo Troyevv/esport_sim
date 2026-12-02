@@ -136,6 +136,8 @@ def create_app(
             except Conflict as exc:
                 app.state.load_error = str(exc)
                 raise
+            from .tactical_install import TacticalPackages
+            store.tactical_packages = TacticalPackages()
             app.state.store = store
             store.portraits.resume()
             store.badges.resume()
@@ -167,7 +169,8 @@ def create_app(
                     report, error = None, None
                     try:
                         if game:
-                            report = await asyncio.to_thread(career.simulate, game)
+                            with store.portraits.flame.process.simulation():
+                                report = await asyncio.to_thread(career.simulate, game)
                     except (ValueError, OSError, ArithmeticError, KeyError, IndexError) as exc:
                         error = f"Не удалось рассчитать встречу: {exc}"
                     async with condition:
@@ -201,6 +204,7 @@ def create_app(
             finally:
                 store.portraits.close()
                 store.badges.close()
+                store.tactical_packages.close()
                 calendar_task.cancel()
                 with suppress(asyncio.CancelledError):
                     await calendar_task
@@ -471,6 +475,18 @@ def create_app(
         return [{"id":"depo","name":"Депо"}, *[
             {"id":m,"name":cs2_maps.NAMES[m]} for m in cs2_maps.installed()]]
 
+    @app.get("/api/maps/{name}/tactical/{build}/v1/{lod}.mesh.gz")
+    def tactical_mesh(name: str, build: int, lod: Literal["normal", "mobile"]):
+        if name not in cs2_maps.NAMES or build != cs2_maps.BUILD:
+            raise HTTPException(404, "Версия карты недоступна")
+        try:
+            path = app.state.store.tactical_packages.ready(cs2_maps.root(), name, lod)
+        except (ValueError, KeyError, ImportError, OSError, RuntimeError) as error:
+            raise HTTPException(404, "Визуальный пакет недоступен") from error
+        if path is None:
+            return JSONResponse({"status":"preparing"}, status_code=202, headers={"Retry-After":"1"})
+        return FileResponse(path, media_type="application/gzip", headers={"Cache-Control":"private, max-age=3600"})
+
     @app.get("/api/maps/{name}/radar.png")
     def radar_image(name: str, layer: Literal["default","lower"]="default"):
         if name not in cs2_maps.NAMES:
@@ -479,6 +495,12 @@ def create_app(
         if not path.is_file():
             raise HTTPException(404,"Радар выбранного этажа отсутствует")
         return FileResponse(path, media_type="image/png", headers={"Cache-Control":"private, max-age=3600"})
+
+    @app.get("/api/maps/{name}/{build}/radar.png")
+    def recorded_radar(name: str, build: int, layer: Literal["default", "lower"] = "default"):
+        if build != cs2_maps.BUILD:
+            raise HTTPException(404, "Версия радара недоступна")
+        return radar_image(name, layer)
 
     @app.post("/api/maps/{name}/surface")
     def surface_points(name: str, body: dict):

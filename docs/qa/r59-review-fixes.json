@@ -1,0 +1,209 @@
+{
+  "base": {
+    "cycles": {
+      "5": {
+        "stage": "cycle 5",
+        "created": 5,
+        "lost": 5,
+        "frames": 14,
+        "canvases": 0,
+        "heapMiB": 10.93,
+        "rssMiB": 657.6,
+        "gpuProcessRssMiB": 113.6,
+        "nativeWebGLContexts": 5,
+        "backingStores": 479,
+        "backingBytes": 18792468,
+        "backingStoresOver500k": 5,
+        "webglTextures": 30,
+        "framebuffers": 15,
+        "programs": 10
+      },
+      "60": {
+        "stage": "cycle 60",
+        "created": 60,
+        "lost": 60,
+        "frames": 156,
+        "canvases": 0,
+        "heapMiB": 22.36,
+        "rssMiB": 1317.3,
+        "gpuProcessRssMiB": 203.8,
+        "nativeWebGLContexts": 60,
+        "backingStores": 5704,
+        "backingBytes": 225469488,
+        "backingStoresOver500k": 60,
+        "webglTextures": 360,
+        "framebuffers": 180,
+        "programs": 120
+      }
+    },
+    "bo5": {
+      "ticks": 95312,
+      "maps": [
+        "de_inferno",
+        "de_cache",
+        "de_anubis",
+        "de_nuke",
+        "de_ancient"
+      ],
+      "matchSHA256": [
+        "8bfa4d6f6931f1e7f3d98f51d89fbbacf8b77e42ecdb38b4049ce06ab82046ac",
+        "01f496d25cef0c9556c4830804aca178bb7232e8d7b2d590f0c0110cad3c887c",
+        "ab13795577b42dfe73a541324397d284e6dec711efa2315871bf058eeb904b32",
+        "47cf5c02c21b4fb80db41b3ed1c3cea0578197dc33aa9fe679d8a126bd66a8ea",
+        "fb9c733cf700654aeb32351b6cf07786556fdce96ef13e2c9aada8e408174514"
+      ],
+      "seconds2D": 78.07,
+      "seconds25D": 78.53
+    },
+    "career": {
+      "career": true,
+      "phase": "freeze",
+      "tick": 0,
+      "fullViewAgents": 10,
+      "coachSideAgents": 5,
+      "opponentsInFullWithHp": 5,
+      "opponentsVisibleToCoach": 0
+    },
+    "replayFps": [
+      {
+        "completedToggles": 0,
+        "firstIndex": 4,
+        "lastIndex": 60,
+        "drawn": 331,
+        "fps": 60.00218189752354,
+        "medianFrameMs": 16.699999999999818,
+        "p95FrameMs": 16.700000000000728
+      },
+      {
+        "completedToggles": 30,
+        "firstIndex": 4,
+        "lastIndex": 60,
+        "drawn": 330,
+        "fps": 59.82035710389469,
+        "medianFrameMs": 16.700000000000728,
+        "p95FrameMs": 16.700000000000728
+      },
+      {
+        "completedToggles": 60,
+        "firstIndex": 4,
+        "lastIndex": 60,
+        "drawn": 331,
+        "fps": 60.00218189752351,
+        "medianFrameMs": 16.69999999999709,
+        "p95FrameMs": 16.700000000004366
+      }
+    ]
+  },
+  "fixed": {
+    "cycles": {
+      "5": {
+        "stage": "cycle 5",
+        "created": 5,
+        "lost": 5,
+        "frames": 15,
+        "canvases": 0,
+        "heapMiB": 10.08,
+        "rssMiB": 596.7,
+        "gpuProcessRssMiB": 98.7,
+        "nativeWebGLContexts": 0,
+        "backingStores": 4,
+        "backingBytes": 3648,
+        "backingStoresOver500k": 0,
+        "webglTextures": 0,
+        "framebuffers": 0,
+        "programs": 0
+      },
+      "60": {
+        "stage": "cycle 60",
+        "created": 60,
+        "lost": 60,
+        "frames": 166,
+        "canvases": 0,
+        "heapMiB": 11.85,
+        "rssMiB": 679.1,
+        "gpuProcessRssMiB": 116.9,
+        "nativeWebGLContexts": 0,
+        "backingStores": 4,
+        "backingBytes": 3648,
+        "backingStoresOver500k": 0,
+        "webglTextures": 0,
+        "framebuffers": 0,
+        "programs": 0
+      },
+      "100": {
+        "stage": "cycle 100",
+        "created": 100,
+        "lost": 100,
+        "frames": 280,
+        "canvases": 0,
+        "heapMiB": 11.93,
+        "rssMiB": 709.6,
+        "gpuProcessRssMiB": 118.9,
+        "nativeWebGLContexts": 0,
+        "backingStores": 4,
+        "backingBytes": 3648,
+        "backingStoresOver500k": 0,
+        "webglTextures": 0,
+        "framebuffers": 0,
+        "programs": 0
+      }
+    },
+    "bo5": {
+      "ticks": 95312,
+      "maps": [
+        "de_inferno",
+        "de_cache",
+        "de_anubis",
+        "de_nuke",
+        "de_ancient"
+      ],
+      "matchSHA256": [
+        "8bfa4d6f6931f1e7f3d98f51d89fbbacf8b77e42ecdb38b4049ce06ab82046ac",
+        "01f496d25cef0c9556c4830804aca178bb7232e8d7b2d590f0c0110cad3c887c",
+        "ab13795577b42dfe73a541324397d284e6dec711efa2315871bf058eeb904b32",
+        "47cf5c02c21b4fb80db41b3ed1c3cea0578197dc33aa9fe679d8a126bd66a8ea",
+        "fb9c733cf700654aeb32351b6cf07786556fdce96ef13e2c9aada8e408174514"
+      ],
+      "seconds2D": 77.25,
+      "seconds25D": 82.71
+    },
+    "career": {
+      "career": true,
+      "phase": "freeze",
+      "tick": 0,
+      "fullViewAgents": 5,
+      "coachSideAgents": 5,
+      "opponentsInFullWithHp": 0,
+      "opponentsVisibleToCoach": 0
+    },
+    "replayFps": [
+      {
+        "completedToggles": 0,
+        "firstIndex": 7,
+        "lastIndex": 64,
+        "drawn": 198,
+        "fps": 36.03834333382116,
+        "medianFrameMs": 16.800000000000182,
+        "p95FrameMs": 50
+      },
+      {
+        "completedToggles": 30,
+        "firstIndex": 5,
+        "lastIndex": 60,
+        "drawn": 202,
+        "fps": 36.54678351940071,
+        "medianFrameMs": 16.700000000004366,
+        "p95FrameMs": 50
+      },
+      {
+        "completedToggles": 60,
+        "firstIndex": 7,
+        "lastIndex": 63,
+        "drawn": 228,
+        "fps": 41.274228153751075,
+        "medianFrameMs": 16.69999999999709,
+        "p95FrameMs": 50
+      }
+    ]
+  }
+}

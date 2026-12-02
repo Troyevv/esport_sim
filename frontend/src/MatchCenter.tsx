@@ -6,9 +6,12 @@ import {Portrait,TeamLogo} from "./approved/Identity";
 import "./approved/Match.css";
 import TimeoutRoom, {type Room} from "./TimeoutRoom";
 import { SeriesScore } from "./SeriesCenter";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import type { PlanRef } from "./tactics";
 import Radar from "./Radar";
+import TacticalView from "./tactical/TacticalView";
+import {useEpisode} from "./tactical/useEpisode";
+const EpisodeViewer=lazy(()=>import("./tactical/Audit"));
 import type { Frame, View } from "./session";
 import type { RadarPlayback } from "./playback";
 import "./match.css";
@@ -84,6 +87,7 @@ export interface MatchView {
   bomb: (Point & { carrier: string | null; site: string | null }) | null;
   action: { player: string; kind: string; start: number; end: number } | null;
   effects: (Point & {
+    player?: string | null;
     team?: Side;
     kind: string;
     spatial?: boolean;
@@ -99,7 +103,7 @@ export interface MatchView {
   })[];
   resolution: { kind: string; tick: number } | null;
   groundWeapons: (Point & { id: number; weapon: string })[];
-  shots: (Point & { tx: number; ty: number; tick: number })[];
+  shots: (Point & { tx: number; ty: number; tz?: number; tick: number })[];
   kills: {
     id: number;
     player: string;
@@ -269,6 +273,13 @@ export default function MatchCenter({
   const world = frame.world,
     m = world.match!;
   const [tab, setTab] = useState<(typeof tabs)[number]>("Радар");
+  const [tactical, setTactical] = useState(()=>sessionStorage.getItem("match-visualization")==="tactical");
+  useEffect(()=>{sessionStorage.setItem("match-visualization",tactical?"tactical":"radar");},[tactical]);
+  const episode=useEpisode(frame);
+  const [watchEpisode,setWatchEpisode]=useState(false);
+  const [timeoutMap,showTimeoutMap]=useState(false);
+  const [viewNotice, setViewNotice] = useState("");
+  const failView = (message:string) => {setTactical(false); setViewNotice(message);};
   const [preparation, setPreparation] = useState("План на карту");
   const [focus, setFocus] = useState(false);
   const [roundDetail, setRoundDetail] = useState<number | null>(null);
@@ -319,6 +330,20 @@ export default function MatchCenter({
       played.set(key, entry);
     }
   }
+  const rendererProps={controlsHost:cameraControls,showNames,showGrenades,frame,playback,
+    selected:selectedAgent?.id??null,onSelect:select};
+  const visualization=tactical && world.map.radar
+    ? <TacticalView key={world.map.id} {...rendererProps} onFailure={failView}/>
+    : <Radar {...rendererProps} connected={connected}/>;
+  const mapControls=<div className="mx-radar-top">
+    <strong>{world.map.name.toUpperCase()}</strong>
+    {world.map.radar && <select className="tactical-mode" aria-label="Визуализация матча"
+      value={tactical?"tactical":"radar"} onChange={e=>{setViewNotice("");setTactical(e.target.value==="tactical");}}>
+      <option value="radar">2D HLTV</option><option value="tactical">2.5D</option></select>}
+    <div className="mx-button-row" ref={setCameraControls}/>
+  </div>;
+  if(watchEpisode && episode.saved)return <Suspense fallback="Открывается запись…"><EpisodeViewer
+    initial={episode.saved} onClose={()=>setWatchEpisode(false)}/></Suspense>;
   if (m.room)
     return (
       <article className="match-center">
@@ -331,6 +356,11 @@ export default function MatchCenter({
           act={act}
           openBoard={openBoard}
         />
+        {world.map.radar && <details className="timeout-map" open={timeoutMap} onToggle={e=>showTimeoutMap(e.currentTarget.open)}>
+          <summary>Карта тайм-аута</summary>
+          {timeoutMap && <section className="mx-radar">{mapControls}<div className="mx-radar-viewport">{visualization}</div>
+            {viewNotice && <p className="tactical-notice" role="status">{viewNotice}</p>}</section>}
+        </details>}
       </article>
     );
   const awayBreak = !!m.breakOwner && !timeout;
@@ -460,6 +490,9 @@ export default function MatchCenter({
                   >
                     Загрузить эпизод
                   </Button>
+                  {world.map.radar && <Button onClick={episode.recording?episode.finish:episode.begin}>
+                    {episode.recording?"Завершить запись":"Записать фрагмент · до 3 мин"}</Button>}
+                  {episode.saved && <Button onClick={()=>setWatchEpisode(true)}>Посмотреть запись</Button>}
                   <Button onClick={openBoard}>Редактор тактик</Button>
                   {frame.careerId && m.source && <small>Составы из базы · {m.source.id} / {m.source.revision}</small>}
                 </div>
@@ -692,7 +725,7 @@ export default function MatchCenter({
           value={tab}
           onChange={(v) => setTab(v as typeof tab)}
         />
-        <select
+        {world.observerClub ? <span>Обзор клуба · {world.view}</span> : <select
           aria-label="Режим обзора"
           value={world.view}
           onChange={(e) => {
@@ -703,16 +736,13 @@ export default function MatchCenter({
           <option value="full">Полная карта · анализ</option>
           <option value="T">Видимость T</option>
           <option value="CT">Видимость CT</option>
-        </select>
+        </select>}
       </div>
       <div className="mx-arena" hidden={tab !== "Радар"}>
         {roster(coach)}
         <div className="mx-center-radar">
           <section className="mx-radar">
-            <div className="mx-radar-top">
-              <strong>{world.map.name.toUpperCase()}</strong>
-              <div className="mx-button-row" ref={setCameraControls} />
-            </div>
+            {mapControls}
             {m.phase === "planted" && (
               <div className="hud-bomb">
                 <strong>
@@ -730,16 +760,7 @@ export default function MatchCenter({
               </div>
             )}
             <div className="radar-broadcast mx-radar-viewport">
-              <Radar
-                controlsHost={cameraControls}
-                showNames={showNames}
-                showGrenades={showGrenades}
-                frame={frame}
-                playback={playback}
-                connected={connected}
-                selected={selectedAgent?.id ?? null}
-                onSelect={select}
-              />
+              {visualization}
               <section className="live-feed" aria-label="Лента убийств">
                 {m.kills
                   .slice()
@@ -803,6 +824,7 @@ export default function MatchCenter({
                   ))}
               </section>
             </div>
+            {viewNotice && <p className="tactical-notice" role="status">{viewNotice}</p>}
             <div className="mx-radar-bottom">
               <label>
                 <input

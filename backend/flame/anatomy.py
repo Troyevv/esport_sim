@@ -222,7 +222,7 @@ def look(key, age, sex):
 EXPRESSION = np.load(ROOT / "assets/expression.npz", allow_pickle=False)["directions"]
 
 
-def portrait_expression(vertices, key):
+def portrait_expression(vertices, key, *, native=False):
     """A relaxed mouth and individual expression, independent of identity beta."""
     rng = stream(key, "expression")
     smile = stream(key, "mouth-rest").uniform(-0.0012, 0.0014)
@@ -252,6 +252,9 @@ def portrait_expression(vertices, key):
     gamma = np.clip(
         A.T @ np.linalg.solve(A @ A.T + 8e-7 * np.eye(len(A)), target), -2.1, 2.1
     )
+    if native:
+        from backend import _portrait_native
+        return _portrait_native.blend(vertices, EXPRESSION, gamma)
     return vertices + np.einsum(
         "ijk,k->ij", EXPRESSION, gamma.astype("f"), optimize=False
     )
