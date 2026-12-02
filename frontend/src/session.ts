@@ -8,6 +8,7 @@ export type View = "full" | "CT" | "T";
 export interface Frame {
   libraryRevision?: number;
   careerId?: string;
+  fixtureId?: string;
   careerRevision?: number;
   calendarProgress?: {runId: string; done: number; date: string};
   sequence: number;
@@ -21,11 +22,16 @@ export interface Frame {
     series?: SeriesView;
     map: RadarMap;
     agents: Agent[];
-    motion?: { startTick: number; tracks: Record<string, [number, number, number, number?][]> };
+    motion?: {
+      startTick: number;
+      tracks: Record<string, [number, number, number, number?][]>;
+      statesV1?: Record<string, NonNullable<Agent["motionV1"]>[]>;
+    };
     seed: number;
     tick: number;
     time: number;
     view: View;
+    observerClub?: string;
     events: { kind?: string; weapon?: string; utility?: string; player?: string; target?: string; head?: boolean; tick: number; team: string | null; text: string }[];
   };
 }
@@ -36,7 +42,7 @@ type Intent = {
   kind: string;
   value?: number|string|object;
 };
-const base = new URL(import.meta.env.VITE_SERVER_URL || location.origin);
+const base = new URL(import.meta.env.VITE_SERVER_URL || location.href);
 export const serverURL = (path: string) => new URL(path, base);
 const storageKey = "pending-command:" + base.origin;
 async function request(path: string, body?: unknown) {
@@ -60,6 +66,7 @@ export function useSession(view: View) {
   const [generation, setGeneration] = useState(0);
   const current = useRef<Frame | null>(null);
   const locked = useRef(false);
+  const subscription = useRef(0);
   const resync = () => setGeneration((v) => v + 1);
 
   async function settle(intent: Intent, recovering: boolean, rejected?:(detail:string)=>void) {
@@ -94,6 +101,7 @@ export function useSession(view: View) {
   }
 
   useEffect(() => {
+    subscription.current++;
     let active = true;
     let socket: WebSocket | undefined;
     let timer: ReturnType<typeof setTimeout>;
@@ -173,6 +181,7 @@ export function useSession(view: View) {
   }, [view, generation]);
 
   async function act(kind: string, value?: number|string|object, rejected?:(detail:string)=>void) {
+    const generationAtSend = subscription.current;
     const seen = current.current;
     if (!seen || locked.current) return false;
     locked.current = true;
@@ -195,7 +204,7 @@ export function useSession(view: View) {
       if (!response.ok) throw new Error();
       const snapshot: Frame = await response.json();
       if (
-        current.current?.world.view === view &&
+        current.current && subscription.current === generationAtSend &&
         snapshot.sequence >= current.current.sequence
       ) {
         playback.push(snapshot, true, performance.now());

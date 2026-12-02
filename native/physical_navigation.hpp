@@ -56,7 +56,8 @@ class PhysicalNavigation {
                                       double radius) const;
     std::optional<Point> nav_center(const Point &pos) const;
     MoveResult walk(MotionState &actor, const Point &goal, double pace,
-                    const std::vector<Hazard> &fire) const;
+                    const std::vector<Hazard> &fire, bool revise_crossing = false,
+                    std::optional<AreaId> contested = {}) const;
     std::vector<Point> grenade(const Point &origin, const Point &target, int flight) const;
 
   private:

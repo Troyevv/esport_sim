@@ -1,5 +1,9 @@
 import type { Container } from "pixi.js";
 import { expect, test } from "@playwright/test";
+import { EpisodeClock } from "../src/tactical/episode";
+import { Players } from "../src/tactical/players";
+import { InstancedMesh, Matrix4 } from "three";
+import type { MatchView } from "../src/MatchCenter";
 import { RadarPlayback } from "../src/playback";
 import type { Frame } from "../src/session";
 
@@ -103,6 +107,50 @@ test("интерполяция поз, безопасные повороты и 
   expect(p.sample("T1", 1410).x).toBe(17);
   p.push(frame(2, point(19), { context: "loaded" }), true, 1500);
   expect(p.sample("T1", 1500).x).toBe(19);
+});
+
+test("подтверждённая поза и оружие совпадают в прямом эфире и записи 4× @motion-contract", () => {
+  const start = frame(4, point(15), { speed: 4 });
+  const end = frame(8, point(19), { speed: 4 });
+  const run = { mode: "run", speed: 250, equipped: "Knife", scoped: false } as const;
+  const walk = { mode: "walk", speed: 104, equipped: "AWP", scoped: false } as const;
+  const crouch = { mode: "crouch", speed: 34, equipped: "AWP", scoped: true } as const;
+  const idle = { ...walk, mode: "idle", speed: 0 } as const;
+  start.world.agents[0].motionV1 = idle;
+  end.world.agents[0].motionV1 = walk;
+  end.world.motion = {
+    startTick: 4,
+    tracks: { T1: [[15, 15, 0], [16, 15, 0], [17, 15, 0], [18, 15, 0]] },
+    statesV1: { T1: [idle, run, crouch, idle] },
+  };
+  const live = new RadarPlayback();
+  live.push(start, true, 0);
+  live.push(end, true, 100);
+  const clip = new EpisodeClock();
+  clip.set(start.world, end.world, 4, 0);
+  for (const [i, state] of [idle, run, crouch, idle, walk].entries()) {
+    expect(live.sample("T1", 200 + 25 * i).motionV1).toEqual(state);
+    expect(clip.sample("T1", 25 * i).motionV1).toEqual(state);
+  }
+
+  // Inspect the instance matrices submitted to WebGL at those confirmed ticks.
+  const players = new Players();
+  const match = { effects: [] } as unknown as MatchView;
+  const part = (index: number) => {
+    const matrix = new Matrix4();
+    (players.root.children[index] as InstancedMesh).getMatrixAt(0, matrix);
+    return matrix;
+  };
+  const model = (at: number) => {
+    const pose = clip.sample("T1", at);
+    players.begin();
+    players.add(start.world.agents[0], { ...pose, z: 0 }, clip.displayTick(at), match, true, 1);
+    return { head: part(4).elements[13], weaponWidth: part(6).elements[10] };
+  };
+  const knife = model(25), scoped = model(50), standing = model(100);
+  expect(knife.weaponWidth).toBeLessThan(standing.weaponWidth);
+  expect(scoped.head).toBeLessThan(standing.head);
+  players.dispose();
 });
 
 test("радар показывает промежуточные положения между сетевыми снимками", async ({

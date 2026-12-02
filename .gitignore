@@ -41,3 +41,4 @@ Thumbs.db
 *.esportraits
 *.portraits.sqlite*
 /backend/_match_native*.so
+/backend/_portrait_native*.so

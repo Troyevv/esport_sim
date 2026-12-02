@@ -15,7 +15,7 @@ from tools.source_fingerprint import fingerprint, read_stamp, stamp
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def build(install_tools, extension):
+def build(install_tools, extensions):
     if install_tools:
         subprocess.run([sys.executable, "-m", "pip", "install", "-r", ROOT / "requirements-native.txt"], check=True)
     try:
@@ -31,35 +31,41 @@ def build(install_tools, extension):
     subprocess.run([exe, "--build", directory, "--config", "Release", "--parallel"], check=True)
     staging = directory / "install"
     subprocess.run([exe, "--install", directory, "--config", "Release", "--prefix", staging], check=True)
+    for extension in extensions:
+        install_extension(staging, extension)
+    subprocess.run([sys.executable, "-c", "from backend import _match_native, _portrait_native"], cwd=ROOT, check=True)
+
+
+def install_extension(staging, extension):
     temp = extension.with_suffix(".tmp")
     try:
         shutil.copyfile(staging / "backend" / extension.name, temp)
         os.replace(temp, extension)
     finally:
         temp.unlink(missing_ok=True)
-    subprocess.run([sys.executable, "-c", "from backend import _match_native"], cwd=ROOT, check=True)
 
 
 def ensure_built(install_tools=False):
     cache = ROOT / "build/source-launcher"
     cache.mkdir(parents=True, exist_ok=True)
-    extension = ROOT / "backend" / ("_match_native" + sysconfig.get_config_var("EXT_SUFFIX"))
+    extensions = [ROOT / "backend" / (name + sysconfig.get_config_var("EXT_SUFFIX"))
+                  for name in ("_match_native", "_portrait_native")]
     inputs = [ROOT / "requirements-native.txt", Path(__file__), *(ROOT / "native").rglob("*")]
-    identity = f"{sys.executable}|{platform.python_version()}|{extension.name}"
+    identity = f"{sys.executable}|{platform.python_version()}|{extensions[0].name}"
     marker = cache / "native.sha256"
     deadline = monotonic() + 600
     while True:
         with launcher_lock(cache / "native-build.lock") as acquired:
             if acquired:
                 key = fingerprint(inputs, ROOT, identity)
-                if extension.is_file() and read_stamp(marker) == key + fingerprint([extension], ROOT):
+                if all(ext.is_file() for ext in extensions) and read_stamp(marker) == key + fingerprint(extensions, ROOT):
                     return
                 try:
-                    build(install_tools, extension)
+                    build(install_tools, extensions)
                 except subprocess.CalledProcessError as exc:
                     raise RuntimeError("Ошибка сборки C++20. Проверьте компилятор и заголовки Python. "
                                        "На Windows нужны Visual Studio Build Tools C++ x64.") from exc
-                stamp(marker, key + fingerprint([extension], ROOT))
+                stamp(marker, key + fingerprint(extensions, ROOT))
                 return
         if monotonic() >= deadline:
             raise RuntimeError("Другая сборка нативного модуля ещё не завершилась.")

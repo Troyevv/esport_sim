@@ -121,6 +121,7 @@ DUTIES = {
         "leadership organisation discovery communication",
         1,
     ),
+    "roster": ("Назначение ролей состава", "R5.8.1", "team_tactics fit individual_tactics", 1),
 }
 MODEL = "staff.1"
 

@@ -34,7 +34,7 @@ void grid_purchase(Json &w, const Json &cfg, const std::string &side, const std:
             continue;
         auto &s = player_profile(w, a).at("skills");
         auto best = rifle;
-        if (a.at("playingRole") == "awper" && a.at("cash") >= 5400)
+        if ((a.at("playingRole") == "awper" || (buy == "Полная" && a.value("secondaryAwper", false))) && a.at("cash") >= 5400)
             best = "AWP";
         else if (buy == "Форс" && std::max(s.at("shotguns"), s.at("machine_guns")) > s.at("rifles"))
             best = s.at("shotguns") > s.at("machine_guns") ? "Nova" : "Negev";
@@ -133,7 +133,7 @@ void grid_observe(Json &w, const GridMap &grid) {
 }
 void grid_review(Json &w, const Squad &squad, const GridMap &grid) {
     auto rank = [](const Json &a) {
-        return std::pair{!a.at("appointed").get<bool>(), a.at("slot").get<int>()};
+        return std::tuple{!a.at("appointed").get<bool>(), !a.value("secondaryCaller", false), a.at("slot").get<int>()};
     };
     auto &leader =
         **std::min_element(squad.begin(), squad.end(), [&](auto a, auto b) { return rank(*a) < rank(*b); });

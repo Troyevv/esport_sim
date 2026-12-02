@@ -3,7 +3,6 @@
 #include "team_ai.hpp"
 
 namespace esport {
-double walk_length(Point origin, const WalkPath &route);
 Json rescue_c4(Json &w, const PhysicalNavigation &nav, const Squad &allies);
 
 class AgentTurn {
@@ -60,6 +59,7 @@ class AgentTurn {
     Json last_burst();
     bool screen_safe(const Point &point) const;
 
+    bool grid_move(const Json &goal, double pace, bool detour);
     bool move(const Point &point, double pace);
     Json movement(const Point &goal, double pace);
     bool clear(const Json &l, const Json &r) const;

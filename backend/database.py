@@ -788,6 +788,7 @@ def match_input(p, roster_ids, personal_badges=None, portraits=None):
         media_root = f"/api/database/{p['id']}/{p['revision']}/media/"
         domain["teams"][tid] = dict(
             name=t["name"],
+            rosterPlan={"version": 1},
             organization=org,
             teamType=t.get("teamType", "unknown"),
             visual=dict(

@@ -53,6 +53,23 @@ ExecutionContext execution_context(AgentTurn &turn, const Situation &s, const Js
         x.objective_ticks = turn.cfg.at("rules").at(s.carrying            ? "plant"
                                                     : a.at("kit") == true ? "kitDefuse"
                                                                           : "defuse");
+    if (!turn.grid && a.contains("motion")) {
+        const auto &m = a.at("motion");
+        if (turn.plan.contains("carrierRoute") && s.carrying) {
+            const auto goal = turn.plan.at("carrierRoute").at("goal").get<Point>();
+            const auto &nav = turn.arena.objectives().map();
+            const auto &gun_motion = turn.cfg.at("mobility").at(a.at("weapon").get<std::string>());
+            const double budget = gun_motion.at("run").get<double>() / (10 * nav.unit()) *
+                                  std::min(1., move_speed(turn.player));
+            const double lower_bound = distance(pos, goal);
+            x.objective_ticks += static_cast<int>(std::ceil(lower_bound / budget));
+            if (x.incumbent == Choice::assignment)
+                x.advancing &= m.value("progressGoal", Json(nullptr)) == goal && m.value("progressTick", Tick{-1}) == now - 1;
+        } else if (x.incumbent == Choice::cover) {
+            x.advancing &= m.value("progressGoal", Json(nullptr)) == a.value("shelter", Json(nullptr)) &&
+                           m.value("progressTick", Tick{-1}) == now - 1;
+        }
+    }
     bool has_cover = active(a, "shelter");
     if (has_cover) {
         const auto &q = a.at("shelter");
@@ -61,6 +78,12 @@ ExecutionContext execution_context(AgentTurn &turn, const Situation &s, const Js
                             s.confidence > 15 && s.time_left > x.objective_ticks + 12;
         x.protected_cover = x.incumbent == Choice::cover && !s.contacts && !new_task && remaining <= 2.5 &&
                             s.confidence >= 40 && s.time_left > x.objective_ticks + 12;
+        if (!turn.grid && a.contains("motion") && focus && (x.finishing_cover || x.protected_cover)) {
+            // A stored shelter is useful only against the current bearing.
+            const bool covered = turn.arena.objectives().map().hit(q.get<Point>(), actor_point(*focus), 1, 64, 64).has_value();
+            x.finishing_cover &= covered;
+            x.protected_cover &= covered;
+        }
         x.route_cost = std::min(12, int(remaining / 2));
     } else if (now < a.value("coverReview", Tick{0}) && !x.changed)
         x.route_available = false; // Last search found no reachable shelter.
@@ -143,7 +166,7 @@ Json AgentTurn::grid_cover(const Json &contact) {
     if (!active(a, "shelter") || map.clear(threat, a.at("shelter").get<XY>()))
         return nullptr;
     a["status"] = "Уходит за укрытие";
-    bool moved = map.walk(a, a.at("shelter"), 2 * move_speed(turn.player), turn.grid_fire, true);
+    bool moved = turn.grid_move(a.at("shelter"), 2, true);
     return Json::array({moved ? "move" : "hold", nullptr});
 }
 
@@ -206,8 +229,8 @@ Json AgentTurn::personal_decision() {
     if (side == "CT") {
         if (!grid)
             site = assignment(plan, a, squad).at("site");
-        else if (slot != 4)
-            site = slot % 2 == 0 ? "A" : "B";
+        else if (formation_seat(a) != 4)
+            site = formation_seat(a) % 2 == 0 ? "A" : "B";
         if (planted && !a.at("heardSite").empty())
             site = a.at("heardSite");
         else if (planted && !plan.at("reinforce").empty())
@@ -239,7 +262,8 @@ Json AgentTurn::personal_decision() {
         .role_experience = player.at("roleMastery").value(role, 0),
         .entry = role == "entry",
         .support = role == "support",
-        .committed = board || planted || recovering || withdrawing || traveling,
+        .committed = board || planted || recovering || withdrawing || traveling ||
+                     (carrying && squad.size() == 1 && plan.contains("carrierRoute")),
         .carrying = carrying,
         .can_escape = !escape.empty(),
         .remembered = certainty > 0 && a.at("blind") <= now,
@@ -247,6 +271,20 @@ Json AgentTurn::personal_decision() {
         .reload_exposure = reload_exposure,
         .confidence = certainty,
     };
+    if (a.contains("sideRole")) {
+        const auto &style = a.at("playingStyle");
+        const auto &assignment = a.at("sideRole");
+        situation.entry = assignment == "entry" || assignment == "aggressor";
+        situation.support = assignment == "support" || assignment == "second" || assignment == "anchor" ||
+                            (style == "information" && situation.remembered);
+        // Preference for taking the next contact, without changing aim, damage or skills.
+        if (style == "active" || style == "aggressive")
+            situation.entry = true;
+        if (style == "positional" || style == "patient" || (a.at("closer") == true && squad.size() > 1))
+            situation.support = true;
+        if (style == "mobile" && !situation.contacts && !situation.remembered)
+            situation.committed = true;
+    }
     const std::string duty_kind = a.contains("coachOrder") ? a.at("coachOrder").at("kind").get<std::string>() : "";
     if (a.contains("mind")) {
         const auto &mind = a.at("mind");
@@ -308,7 +346,7 @@ Json AgentTurn::personal_decision() {
             a["saving"] = escape;
             a["status"] = side == "T" ? "Отходит от C4" : "Сохраняет оружие";
             bool moved =
-                grid ? grid->walk(a, escape, 2 * move_speed(player), grid_fire, true) : move(escape, 2);
+                grid ? grid_move(escape, 2, true) : move(escape, 2);
             if (!moved && !contact.empty()) {
                 candidate.reachable = false;
                 continue;
@@ -323,7 +361,7 @@ Json AgentTurn::personal_decision() {
                 intent = Json::array({"hold", nullptr});
             } else if (revised && execution.finishing_cover && contact.empty()) {
                 a["status"] = "Уходит за укрытие";
-                bool moved = grid ? grid->walk(a, a.at("shelter"), 2 * move_speed(player), grid_fire, true)
+                bool moved = grid ? grid_move(a.at("shelter"), 2, true)
                                   : move(a.at("shelter").get<Point>(), 2);
                 if (!moved && a.value("blockedTicks", 0)) {
                     a.erase("shelter");
@@ -379,7 +417,7 @@ Json AgentTurn::personal_decision() {
             }
             const auto origin = request.at("origin").get<Point>();
             if (request.at("state") == "help" && distance(pos, origin) > 14) {
-                bool moved = grid ? grid->walk(a, Json::array({origin[0], origin[1]}), 2 * move_speed(player), grid_fire, true)
+                bool moved = grid ? grid_move(Json::array({origin[0], origin[1]}), 2, true)
                                   : move(origin, 2);
                 if (!moved) {
                     candidate.reachable = false;

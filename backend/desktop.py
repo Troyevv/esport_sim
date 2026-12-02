@@ -1,5 +1,9 @@
 """Start the packaged home server and open its UI in the Windows default browser."""
 
+if __name__ == "__main__":
+    from multiprocessing import freeze_support
+    freeze_support()
+
 import asyncio
 import ctypes
 import errno

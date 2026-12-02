@@ -9,7 +9,7 @@ import pytest
 from PIL import Image
 
 from backend import flame_wardrobe as wardrobe, scene_portraits
-from backend.flame.render import blender_path
+from backend.flame.render import available
 from backend.portrait_library import PortraitLibrary
 
 
@@ -45,7 +45,7 @@ def wait_frame(studio, ref, team):
 
 
 @pytest.mark.skipif(
-    not blender_path(), reason="Blender 4.x required for the CPU rendering acceptance"
+    not available(), reason="Native renderer required for the CPU rendering acceptance"
 )
 def test_transfer_new_person_reopen_and_neutral_geometry(tmp_path):
     tmp_path = tmp_path / "Профиль студии"

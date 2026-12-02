@@ -34,6 +34,12 @@ Point OpeningMap::watch(const std::string &site, int lane, const Point &from) co
 
 OpeningMap::Angles OpeningMap::angles(const std::string &site, int lane, const Point &anchor,
                                       const std::string &duty) const {
+    const AngleKey key{site, lane, anchor, duty};
+    {
+        std::scoped_lock lock(geometry_mutex_);
+        if (auto it = angle_cache_.find(key); it != angle_cache_.end())
+            return it->second;
+    }
     const auto &nav = objectives_->map();
     auto ingress = objectives_->ingress().at(site).at(lane);
     if (duty == "junction")
@@ -106,6 +112,12 @@ OpeningMap::Angles OpeningMap::angles(const std::string &site, int lane, const P
     Angles result;
     for (const auto &row : ranked)
         result.emplace_back(std::get<8>(row), std::get<9>(row));
+    {
+        std::scoped_lock lock(geometry_mutex_);
+        if (angle_cache_.size() >= 128)
+            angle_cache_.clear();
+        angle_cache_.emplace(key, result);
+    }
     return result;
 }
 
@@ -220,8 +232,11 @@ Json OpeningMap::defense_orders(const Json &w, const std::string &site, int lane
             squad.push_back(&actor);
     std::stable_sort(squad.begin(), squad.end(),
                      [](auto a, auto b) { return a->at("slot") < b->at("slot"); });
+    // Allocate site, crossfire and mobile posts before checking reachability from each spawn.
+    if (!squad.empty() && squad.front()->contains("formationSeat"))
+        std::sort(squad.begin(), squad.end(), [](auto a, auto b) { return a->at("formationSeat") < b->at("formationSeat"); });
     for (const auto *a : squad) {
-        int i = a->at("slot"), variant = (lane + i / 2) % 2;
+        int i = static_cast<int>(slots.size()), variant = (lane + i / 2) % 2;
         auto defended = i == 4 ? site : (i % 2 == 0 ? "A" : "B");
         auto plant = sites_.at(defended);
         auto &guards = profile_.at("guards").at(defended);
@@ -232,7 +247,7 @@ Json OpeningMap::defense_orders(const Json &w, const std::string &site, int lane
         auto ids = orders_.places.at(guard);
         std::sort(ids.begin(), ids.end());
         for (auto id : ids)
-            if (nav.graph().route(a->at("navArea"), id, {}, {}) &&
+            if (connected(a->at("navArea").get<AreaId>(), id) &&
                 (!selected || distance(origin, nav.center(id)) < distance(origin, *selected)))
                 selected = nav.center(id);
         auto hold = selected.value_or(plant);
@@ -253,8 +268,8 @@ Json OpeningMap::defense_orders(const Json &w, const std::string &site, int lane
                 });
             };
             auto sorted = views;
-            std::stable_sort(sorted.begin(), sorted.end(), [&](const auto &a, const auto &b) {
-                return occupied(a.first) < occupied(b.first);
+            std::stable_partition(sorted.begin(), sorted.end(), [&](const auto &view) {
+                return !occupied(view.first);
             });
             for (const auto &[p, look] : sorted)
                 if (reachable(nav, origin, p)) {
@@ -301,6 +316,8 @@ Json OpeningMap::defense_orders(const Json &w, const std::string &site, int lane
                              {"site", defended},
                              {"lane", variant},
                              {"watch", look}});
+        if (a->contains("sideRole"))
+            slots.back()["formationSeat"] = i;
         if (i == 2 || i == 3) {
             auto s = screen(defended, variant, origin, hold, look, slots.at(i - 2).at("hold").get<Point>(),
                             slots.at(i - 2).at("watch").get<Point>());
@@ -308,6 +325,12 @@ Json OpeningMap::defense_orders(const Json &w, const std::string &site, int lane
                 slots.back()["screen"] = s;
         }
     }
-    return Json{{"version", 1}, {"map", w.at("mapId")}, {"geometry", w.at("map_version")}, {"slots", slots}};
+    if (!squad.empty() && squad.front()->contains("formationSeat")) {
+        Json by_slot = Json::array({nullptr, nullptr, nullptr, nullptr, nullptr});
+        for (std::size_t i = 0; i < squad.size(); ++i)
+            by_slot.at(squad[i]->at("slot").get<int>()) = std::move(slots.at(i));
+        slots = std::move(by_slot);
+    }
+    return Json{{"version", 1}, {"map", w.at("mapId")}, {"geometry", w.at("map_version")}, {"slots", std::move(slots)}};
 }
 } // namespace esport

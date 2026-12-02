@@ -1,9 +1,9 @@
 import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 
-export async function touchCamera(page: Page) {
-  const radar = page.getByTestId("radar");
-  const canvas = radar.locator("canvas");
+export async function touchCamera(page: Page, testId = "radar") {
+  const radar = page.getByTestId(testId);
+  const canvas = radar.locator("canvas").first();
   await canvas.scrollIntoViewIfNeeded();
   const rect = await canvas.boundingBox();
   if (!rect) throw new Error("Радар не отображается");

@@ -13,7 +13,7 @@ from threading import RLock
 from pydantic_core import from_json, to_json
 
 from . import cs2_maps, database, checkpoints, engine, match, tactic_library
-from . import career, career_store, series, staff, training
+from . import career, career_store, roster_roles, series, staff, training
 from .match_rules import LEGACY_VERSION, PREVIOUS_VERSION, SCOREBOT_VERSION
 from . import match_inventory, match_score
 
@@ -144,12 +144,16 @@ class Store:
             self.db.close()
             raise
 
+        self.portraits.flame.process.set_match(self.read()["running"])
+
     def upgrade_checkpoint(self, state, source, body):
         """Validate first, then preserve the exact old payload in the caller's transaction."""
         validate_snapshot(state)
         if state.get("career") and state["career"].get("version") != career.VERSION:
             raise ValueError("Несовместимая версия карьеры")
         c = state.get("career")
+        if c:
+            roster_roles.validate_versions(c)
         migrate_office = c is not None and "office" not in c
         if migrate_office:
             c["office"] = staff.office()
@@ -277,12 +281,14 @@ class Store:
             return False
         with self.transaction():
             state = self.read()
+            self.portraits.flame.process.set_match(state["running"])
             if not state["running"]:
                 self.paused_stamp = self.calendar_stamp()
                 return False
             self.paused_stamp = None
             world = state["world"]
             start = world["tick"]
+            start_round = world.get("round")
             samples = []
             ticks = state["speed"] * periods
             is_match = world["version"] == 2
@@ -326,9 +332,15 @@ class Store:
             if finished:
                 self.careers.save(state, "auto")
             stamp = self.calendar_stamp()
+        self.portraits.flame.process.set_match(state["running"])
         if reusable:
             self.match_owner = (stamp, owner)
         self.published_state = (stamp, state)
+        # Native batches contain side-scoped visibility. Never backfill across a round
+        # boundary where club sides and the current set of observations can change.
+        if is_match and world["round"] != start_round:
+            self.motion.clear()
+            samples = []
         self.motion.append((state["context"], start, world["tick"], samples, state["speed"]))
         return True
 
@@ -367,7 +379,15 @@ class Store:
                 state["calendarProgress"] = dict(c["progress"], date=c["date"], runId=c["progress"].get("runId", state["context"]))
         model = match if state["world"]["version"] == 2 else engine
         game = self.portrait_world(state["world"],state["context"],c)
-        if game["version"] == 3:
+        club = None
+        if c and game["version"] == 2 and not game.get("series", {}).get("spectator"):
+            club = c["team"]
+            view = match_score.side_for(game, club)
+        if c and (fixture_id := game.get("series", game).get("fixtureId")):
+            state["fixtureId"] = fixture_id
+        if club is not None:
+            state["world"] = match.project(game, view, observer_club=club)
+        elif game["version"] == 3:
             state["world"] = dict(seed=game["seed"], tick=0, time=0, map=engine.MAP, view=view, agents=[], events=[])
         else:
             state["world"] = model.project(game, view)
@@ -398,7 +418,8 @@ class Store:
                     list(self.motion)[:-1]
                 ):
                     if (
-                        prior_context != context
+                        not batch
+                        or prior_context != context
                         or right != start
                         or prior_speed != speed
                     ):
@@ -416,6 +437,10 @@ class Store:
                     ):
                         tracks[ident] = [sample[ident][0] for sample in samples]
                 world["motion"] = {"startTick": start, "tracks": tracks}
+                states = {ident: [sample[ident][2] for sample in samples] for ident in tracks
+                          if all(len(sample[ident]) > 2 for sample in samples)}
+                if states:
+                    world["motion"]["statesV1"] = states
         return state
 
     def result(self, command_id):
@@ -633,5 +658,6 @@ class Store:
                 (command["id"], request, json.dumps(result)),
             )
         if playback != (state["context"], state["running"], state["speed"]):
+            self.portraits.flame.process.set_match(state["running"])
             self.playback_epoch = monotonic()
         return result

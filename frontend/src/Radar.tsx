@@ -1,7 +1,8 @@
+import {onLayer} from "./mapLayer";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {createPortal} from "react-dom";
 import { Application, Assets, Container, Graphics, Sprite, Text, Texture } from "pixi.js";
-import type { RadarPlayback } from "./playback";
+import type { PresentationClock } from "./playback";
 import { serverURL, type Frame } from "./session";
 import "./radar.css";
 import { drawEvents, RadarEquipment } from "./matchRadar";
@@ -17,6 +18,7 @@ export interface RadarMap {
   width: number;
   height: number;
   radar?: string;
+  embeddedRadar?:Record<string,string>;
   layers?: Record<string, {AltitudeMin: string; AltitudeMax: string}>;
   walls: Rect[];
   zones: (Rect & { name: string })[];
@@ -29,7 +31,9 @@ export interface Agent extends Point {
   team: Team;
   heading: number;
   flashLevel?: number;
+  poseV1?: {lastShot:number; reloadUntil:number};
   hp?: number; armor?: number; cash?: number; ammo?: number; reserve?: number; weapon?: string;
+  motionV1?: { mode: "idle" | "run" | "walk" | "crouch"; speed: number; equipped: string; scoped: boolean };
   primary?: string | null; secondary?: string | null;
   utility?: string[]; kit?: boolean; helmet?: boolean; equipmentValue?: number; alive?: boolean;
   visible: string[];
@@ -37,12 +41,13 @@ export interface Agent extends Point {
   status: string;
 }
 interface Props {
+  onFailure?: () => void;
   controlsHost?:HTMLElement|null;
   showNames?:boolean;
   showGrenades?:boolean;
   layer?: string;
   frame: Frame;
-  playback: RadarPlayback;
+  playback: PresentationClock;
   connected: boolean;
   selected: string | null;
   onSelect: (id: string) => void;
@@ -68,18 +73,13 @@ function label(
   return item;
 }
 
-export function onLayer(map: RadarMap, layer: string, z?: number) {
-  const limits = map.layers?.[layer];
-  if (!limits || z === undefined) return true;
-  return z * 12 >= Number(limits.AltitudeMin) && z * 12 < Number(limits.AltitudeMax);
-}
-
+export {onLayer} from "./mapLayer";
 export function drawPlan(map: RadarMap, layer = "default", redraw = () => {}, failed = () => {}) {
   const plan = new Container();
   if (map.radar) {
     const url = serverURL(map.radar);
     url.searchParams.set("layer", layer);
-    void Assets.load<Texture>(url.href)
+    void Assets.load<Texture>(map.embeddedRadar?.[layer] || url.href)
       .then(texture => {
         if (plan.destroyed) return;
         const background = plan.addChild(new Sprite(texture));
@@ -596,7 +596,9 @@ export default function Radar(input: Props) {
         return;
       }
       element.appendChild(app.canvas);
-      const scene = setupScene(app, element, latest.current, setZoom, () => setError(true));
+      const scene = setupScene(app, element, latest.current, setZoom, () => {
+        if (!stopped) { setError(true); latest.current.onFailure?.(); }
+      });
       api.current = scene;
       observer = new ResizeObserver(scene.resize);
       observer.observe(element);
@@ -605,6 +607,7 @@ export default function Radar(input: Props) {
     }
     mount(host).catch((reason: unknown) => {
       if (!stopped) {
+        latest.current.onFailure?.();
         console.error("Не удалось отобразить радар", reason);
         setError(true);
       }

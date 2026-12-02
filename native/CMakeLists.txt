@@ -6,7 +6,7 @@ find_package(pybind11 CONFIG REQUIRED)
 execute_process(COMMAND "${Python_EXECUTABLE}" -X utf8 -c "import nlohmann_json; print(nlohmann_json.get_include())"
                 OUTPUT_VARIABLE MATCH_JSON_INCLUDE ENCODING UTF-8 OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
 set(MATCH_CORE_SOURCES
-    coaching.cpp grid.cpp grid_round.cpp grid_turn.cpp match_state.cpp tick_output.cpp round_rules.cpp begin_live.cpp economy.cpp grenades.cpp combat.cpp objectives.cpp observation.cpp radio.cpp peer_feedback.cpp small_groups.cpp group_tasks.cpp group_selection.cpp group_peek.cpp
+    carrier_route.cpp locomotion.cpp coaching.cpp grid.cpp grid_round.cpp grid_turn.cpp match_state.cpp tick_output.cpp round_rules.cpp begin_live.cpp economy.cpp grenades.cpp combat.cpp objectives.cpp observation.cpp radio.cpp peer_feedback.cpp small_groups.cpp group_tasks.cpp group_selection.cpp group_peek.cpp
     opening.cpp defense_orders.cpp defense_opening.cpp team_ai.cpp attack_command.cpp attack_options.cpp reserves.cpp defense_review.cpp defense_options.cpp retake.cpp
     agent_turn.cpp individual_decision.cpp personal_turn.cpp agent_priority.cpp agent_survival.cpp contact.cpp spatial_intent.cpp sector.cpp postplant.cpp agent_utility.cpp crossing.cpp opening_execution.cpp tactic_execution.cpp
     navigation.cpp routes.cpp rays.cpp collision.cpp perception.cpp physical_navigation.cpp)
@@ -52,3 +52,14 @@ if(NAV_SANITIZERS AND EMBREE_TEST_LIBRARY)
     target_link_options(check_rays PRIVATE -fsanitize=address,undefined)
     add_test(NAME ray_sanitizers COMMAND check_rays "${EMBREE_TEST_LIBRARY}")
 endif()
+
+pybind11_add_module(_portrait_native portrait/render.cpp portrait/shape.cpp portrait/collar.cpp rays.cpp)
+target_include_directories(_portrait_native PRIVATE . vendor/embree4)
+target_link_libraries(_portrait_native PRIVATE ${CMAKE_DL_LIBS})
+target_compile_features(_portrait_native PRIVATE cxx_std_20)
+if(MSVC)
+    target_compile_options(_portrait_native PRIVATE /fp:strict /utf-8)
+else()
+    target_compile_options(_portrait_native PRIVATE -ffp-contract=off)
+endif()
+install(TARGETS _portrait_native LIBRARY DESTINATION backend RUNTIME DESTINATION backend)

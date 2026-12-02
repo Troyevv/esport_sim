@@ -11,6 +11,9 @@ on:
     paths:
       - 'backend/flame*/**'
       - 'backend/flame*.py'
+      - 'native/portrait/**'
+      - 'native/rays*'
+      - 'native/CMakeLists.txt'
       - 'tools/*windows*.py'
       - 'tools/windows-smoke/**'
   workflow_dispatch:
@@ -82,8 +85,6 @@ jobs:
           npm ci
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           npm run build
-      - name: Stage verified Blender 4.3.2 for the offline ZIP
-        run: python -m tools.ci_blender
       - name: Build self-contained launcher and archive
         shell: pwsh
         run: |

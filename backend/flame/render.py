@@ -1,16 +1,13 @@
 """Generate one immutable FLAME studio plate and its cloth coordinates on CPU."""
 
-import os
-import shutil
-import subprocess
-import sys
-import time
-from pathlib import Path
+import hashlib
+import math
+from importlib.util import find_spec
 from PIL import Image
 
 import numpy as np
 from . import VERSION
-from .anatomy import identity, look, ROOT
+from .anatomy import identity, look
 from .styling import details
 from .prepare import prepare
 from .finish import finish
@@ -20,12 +17,16 @@ SAMPLES = 24
 
 
 class RendererUnavailable(RuntimeError):
-    """The OS cannot load the external renderer on this host."""
+    """The studio extension or its shared CPU ray library could not be loaded."""
 
 
 def recipe(key, age, sex):
     _, beta = identity(key, age, sex)
     traits = look(key, age, sex)
+    # New careers get a portable pose. Archived recipes resolve their original
+    # view from the saved neutral mesh in render().
+    prefix = hashlib.sha256(("portrait-camera-1/" + key).encode()).hexdigest()[:4]
+    traits["camera_x"] = 0.018 + 0.135 * math.sin(int(prefix, 16))
     traits.update(details(key, age, sex, traits["hair"]))
     return dict(
         version=VERSION,
@@ -40,107 +41,99 @@ def recipe(key, age, sex):
     )
 
 
-def blender_path():
-    bundled = Path(sys.executable).parent / "renderer/blender.exe"
-    explicit = os.environ.get("ESPORT_SIM_BLENDER") or (
-        str(bundled)
-        if getattr(sys, "frozen", False) and bundled.is_file()
-        else shutil.which("blender")
-    )
-    if explicit:
-        return explicit
-    installs = (
-        Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "Blender Foundation"
-    )
-    return next(
-        (
-            str(p)
-            for p in sorted(installs.glob("Blender 4.*/blender.exe"), reverse=True)
-        ),
-        None,
-    )
+def camera_from_mesh(mesh):
+    prefix = hashlib.sha256(mesh.tobytes()).hexdigest()[:4]
+    return 0.018 + 0.135 * math.sin(int(prefix, 16))
+
+
+def available():
+    return find_spec("backend._portrait_native") is not None
 
 
 def render(
-    out, spec, cut, fit=None, width=WIDTH, samples=SAMPLES, shared=None, cancel=None
+    out,
+    spec,
+    cut,
+    fit=None,
+    width=WIDTH,
+    samples=SAMPLES,
+    shared=None,
+    cancel=None,
+    workers=None,
 ):
-    executable = blender_path()
-    if not executable:
-        raise RuntimeError("Установите Blender 4.3 или задайте ESPORT_SIM_BLENDER")
-    spec = {**spec, "look": {**spec["look"], "fit": fit or {}}}
-    anatomy = shared / "geometry.npz" if shared is not None else None
-    meta = prepare(out, spec["key"], spec["age"], spec["sex"], cut, spec, anatomy)
+    from backend import _portrait_native
+    from .embree import buffers, display
+    from backend.cs2_rays import _library_path
 
-    command = [
-        executable,
-        "-b",
-        "--factory-startup",
-        "-t",
-        "4",
-        "--python-exit-code",
-        "1",
-        "-P",
-        str(ROOT / "cycles.py"),
-        "--",
-        str(out),
-        str(out),
-        "planes",
-        str(width),
-        str(samples),
-    ]
-    if cancel is not None and cancel.is_set():
-        raise InterruptedError("Studio shutdown")
-    with subprocess.Popen(
-        command,
-        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-        errors="replace",
-        env={**os.environ, "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "4"},
-    ) as process:
-        deadline = time.monotonic() + 180
-        while True:
-            try:
-                output, _ = process.communicate(timeout=0.25)
-                break
-            except subprocess.TimeoutExpired:
-                stopping = cancel is not None and cancel.is_set()
-                if stopping or time.monotonic() > deadline:
-                    process.kill()
-                    process.communicate()
-                    if stopping:
-                        raise InterruptedError("Studio shutdown")
-                    raise TimeoutError("Blender timed out after 180s")
-        if sys.platform == "win32" and process.returncode & 0xFFFFFFFF == 0xC0000135:
-            raise RendererUnavailable(
-                "Windows не может загрузить системные библиотеки Blender. "
-                "Для рендера используйте Windows с компонентами рабочего стола."
-            )
-        if process.returncode:
-            raise RuntimeError(f"Blender exited with {process.returncode:#x}. {output[-1600:]}")
+    try:
+        _library_path()
+    except RuntimeError as exc:
+        raise RendererUnavailable(str(exc)) from exc
+    from .worker import thread_budget
     import cv2
 
-    uv = np.load(out / "uv.npy", allow_pickle=False)
-    if uv[:, :, 2].max() < 62000:
-        raise RuntimeError("Cycles не вернул координаты ткани")
-    encoded, buffer = cv2.imencode(".png", uv[:, :, ::-1])
-    if not encoded:
-        raise RuntimeError("Не удалось записать координаты ткани")
+    workers = workers or thread_budget()
+    cv2.setNumThreads(workers)
+    spec = {**spec, "look": {**spec["look"], "fit": fit or {}}}
+    anatomy = shared / "geometry.npz" if shared is not None else None
+    legacy_identity = None
+    if "camera_x" not in spec["look"]:
+        if anatomy is not None and anatomy.is_file():
+            with np.load(anatomy, allow_pickle=False) as stored:
+                spec["look"]["camera_x"] = (
+                    float(stored["camera_x"])
+                    if "camera_x" in stored
+                    else camera_from_mesh(stored["base"])
+                )
+        else:
+            legacy_identity = identity(
+                spec["key"],
+                spec["age"],
+                spec["sex"],
+                spec["beta"],
+                spec.get("anatomy_revision", 1),
+            )
+            spec["look"]["camera_x"] = camera_from_mesh(legacy_identity[0])
+    images, geometry = {}, {}
+    meta = prepare(
+        out,
+        spec["key"],
+        spec["age"],
+        spec["sex"],
+        cut,
+        spec,
+        anatomy,
+        native=True,
+        textures=images,
+        geometry=geometry,
+        legacy_identity=legacy_identity,
+    )
+    if cancel is not None and cancel.is_set():
+        raise InterruptedError("Studio shutdown")
+    linear, uv, _, _ = _portrait_native.render(
+        *buffers(geometry, meta, images), meta["camera_x"], width, workers, samples
+    )
+    from .embree import FILM_KERNEL
+
+    uv = cv2.sepFilter2D(uv, -1, FILM_KERNEL, FILM_KERNEL)
+    encoded, buffer = cv2.imencode(".png", np.ascontiguousarray(uv[:, :, ::-1]))
+    if not encoded or uv[:, :, 2].max() < 62000:
+        raise RuntimeError("Не удалось получить координаты ткани")
     (out / "uv.png").write_bytes(buffer.tobytes())
-    raw = out / "planes.png"
+    raw = display(linear)
     if meta["reuse_upper"]:
-        with Image.open(shared / "portrait.png") as original, Image.open(raw) as torso:
+        with Image.open(shared / "portrait.png") as original:
+            torso = raw
             full = original.copy()
             y = int(full.height * 0.45) + 2
             box = (0, y, full.width, full.height)
             full.paste(torso.crop(box), (0, y))
-        full.save(raw)
+        raw = full
     elif shared is not None:
         staged = out / "shared"
         staged.mkdir()
-        shutil.copyfile(raw, staged / "portrait.png")
+        raw.save(staged / "portrait.png", compress_level=1)
         (out / "geometry.npz").replace(staged / "geometry.npz")
         staged.rename(shared)
-    finish(raw, "planes").save(out / "base.png")
+    finish(raw, "planes").save(out / "base.png", compress_level=2)
     return {k: meta[k] for k in ("head", "posed", "beta", "groom", "shoulder_width")}
