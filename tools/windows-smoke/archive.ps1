@@ -72,6 +72,7 @@ function Launch-Archive([string]$Exe) {
         }
         $null = taskkill /T /F /PID $target.pid
     }
+    $instance | Add-Member -NotePropertyName invocationPid -NotePropertyValue $process.Id
     return $instance
 }
 
@@ -227,7 +228,7 @@ $first = Launch-Archive $exe
 if ($first.port -ne 8765) { throw "Unexpected default port $($first.port)" }
 $again = Launch-Archive $exe
 if ($again.pid -ne $first.pid -or $again.port -ne $first.port -or $again.nonce -ne $first.nonce) { throw 'Second launch did not reuse the same instance.' }
-Wait-Check 'secondary launcher exit' { @(Get-Process -Name EsportSim -ErrorAction SilentlyContinue).Count -eq 1 }
+Wait-Check 'secondary launcher exit' { -not (Get-Process -Id $again.invocationPid -ErrorAction SilentlyContinue) }
 $origin = "http://127.0.0.1:$($first.port)"
 if (!(Test-Path (Join-Path $install 'EsportSim\TACTICS.md'))) { throw 'Tactics guide missing from archive.' }
 $personal = Invoke-RestMethod "$origin/api/database/personal-badges/status"
@@ -248,13 +249,13 @@ if (Get-ChildItem (Join-Path $install 'EsportSim') -Recurse -Include blender.exe
 if (!(Get-ChildItem (Join-Path $install 'EsportSim/_internal/backend/_portrait_native*.pyd'))) {
     throw "Missing native portrait module"
 }
-    Wait-Check 'offline CPU rendering from the extracted archive' {
-        $sample = Invoke-WebRequest -UseBasicParsing -Uri ($origin + $head.image)
-        if ($sample.StatusCode -eq 202) { return $false }
-        return $sample.StatusCode -eq 200 -and $sample.Headers['Content-Type'] -match 'image/png' -and
-            $sample.RawContentLength -gt 10000 -and $sample.Content[0] -eq 137
-    } 240
-    Write-Output 'Packaged native CPU renderer returned a full PNG.'
+Wait-Check 'offline CPU rendering from the extracted archive' {
+    $sample = Invoke-WebRequest -UseBasicParsing -Uri ($origin + $head.image)
+    if ($sample.StatusCode -eq 202) { return $false }
+    return $sample.StatusCode -eq 200 -and $sample.Headers['Content-Type'] -match 'image/png' -and
+        $sample.RawContentLength -gt 10000 -and $sample.Content[0] -eq 137
+} 240
+Write-Output 'Packaged native CPU renderer returned a full PNG.'
 if ($FullWindows) {
     Stop-HostInstance $first
     return
