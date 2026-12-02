@@ -2,7 +2,11 @@ import { expect, test } from "@playwright/test";
 import { writeFile, readFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { performance } from "node:perf_hooks";
-import { openLab } from "./openLab";
+import { openLab, resetLab } from "./openLab";
+
+test.afterEach(async ({ request, baseURL }, info) => {
+  if (process.env.ESPORT_TACTICAL_MAPS && info.status !== "skipped") await resetLab(request, baseURL!);
+});
 
 test.use({
   trace: "off",

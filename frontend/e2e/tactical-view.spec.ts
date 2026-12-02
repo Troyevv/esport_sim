@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { touchCamera } from "./touchCamera";
-import { openLab } from "./openLab";
+import { openLab, resetLab } from "./openLab";
+
+test.afterEach(async ({ request, baseURL }, info) => {
+  if (process.env.ESPORT_TACTICAL_QA && info.status !== "skipped") await resetLab(request, baseURL!);
+});
 
 test("Mirage · общий матч в 2D и 2.5D @tactical", async ({
   page,
@@ -183,18 +187,7 @@ if (process.env.ESPORT_TACTICAL_QA)
       await (await page.request.get("/api/state")).json();
     await openLab(page);
     // A preceding scenario may leave the bench open. Use the same versioned command as the lab.
-    const prior = await state();
-    const reset = await page.request.post("/api/command", {
-      headers: { Origin: "http://127.0.0.1:8766" },
-      data: {
-        id: crypto.randomUUID(),
-        context: prior.context,
-        revision: prior.revision,
-        kind: "reset",
-        value: 53,
-      },
-    });
-    expect(reset.ok()).toBe(true);
+    await resetLab(page.request, page.url());
     await page.getByLabel("Формат матча").selectOption("3");
     await button("Начать вето BO3").click();
     await page.getByText("Делегировать оставшиеся ходы").click();
