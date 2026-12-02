@@ -1,3 +1,4 @@
+import { isSynthetic } from "./FlamePortrait";
 import { Avatar, Flag, Identity, type Visual } from "./SceneIdentity";
 import {
   roles,
@@ -114,7 +115,7 @@ export function ProfileHeading({
   context: string;
   rating?: number;
 }) {
-  const generated = visual?.head?.includes("/generated/");
+  const generated = isSynthetic(visual?.head);
   const asset = generated || visual?.player && !visual.head ? null : resolvePortrait(photo);
   return (
     <header className="pf-heading">

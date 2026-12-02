@@ -7,6 +7,12 @@ on:
       - '**/*.md'
       - 'docs/**'
       - 'LICENSE'
+  pull_request:
+    paths:
+      - 'backend/flame*/**'
+      - 'backend/flame*.py'
+      - 'tools/*windows*.py'
+      - 'tools/windows-smoke/**'
   workflow_dispatch:
 permissions:
   contents: read
@@ -76,6 +82,8 @@ jobs:
           npm ci
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           npm run build
+      - name: Stage verified Blender 4.3.2 for the offline ZIP
+        run: python -m tools.ci_blender
       - name: Build self-contained launcher and archive
         shell: pwsh
         run: |

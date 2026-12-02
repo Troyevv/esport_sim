@@ -13,6 +13,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT))
 
 
 def main():
@@ -61,6 +62,12 @@ def main():
             f"{frontend}:frontend/dist",
             "--add-data",
             f"{ROOT / 'backend' / 'data'}:backend/data",
+            "--add-data",
+            f"{ROOT / 'backend/flame'}:backend/flame",
+            "--add-data",
+            f"{ROOT / 'frontend/src/kitArt.json'}:frontend/src",
+            "--add-data",
+            f"{ROOT / 'tools/scene_sources/kit-designs.json'}:tools/scene_sources",
             "--hidden-import",
             "backend._match_native",
             # Imported by the pybind11 module to locate the packaged Embree DLL.
@@ -86,6 +93,22 @@ def main():
     )
     dist = ROOT / "dist"
     output = dist / "EsportSim"
+    # Keep the upstream installation intact (including its license notices).
+    # Run as a separate process, so the game and render script retain their own licenses.
+    from backend.flame.render import blender_path
+    renderer = blender_path()
+    if not renderer or "Blender 4.3.2" not in subprocess.check_output([renderer, "--version"],text=True):
+        raise SystemExit("Для автономной сборки нужен Blender 4.3.2. Укажите ESPORT_SIM_BLENDER.")
+    shutil.copytree(Path(renderer).resolve().parent,output / "renderer",dirs_exist_ok=True)
+    from urllib.request import urlretrieve
+    source_dir = output / "renderer-source"
+    source_dir.mkdir(exist_ok=True)
+    tarball=source_dir / "blender-4.3.2.tar.xz"
+    urlretrieve("https://download.blender.org/source/"+tarball.name,tarball)
+    import tarfile
+    with tarfile.open(tarball) as sources:
+        if not any(n.endswith("/build_files/build_environment/cmake/versions.cmake") for n in sources.getnames()):
+            raise RuntimeError("Неполный архив исходников Blender")
     from json import loads
     manifest = loads((ROOT / "backend/data/maps-runtime-26879581.json").read_bytes())
     source = ROOT / "resources/cs2/26879581"
@@ -133,6 +156,7 @@ def main():
         "INTERFACE_R34.md",
         "INTERFACE_R34_QA.md",
         "SCENE_202611.md",
+        "PORTRAITS_R575.md",
         "PORTRAITS_R32.md",
         "SCENE_ART_R32.md",
         "CLUBS_AND_KITS_R32.md",

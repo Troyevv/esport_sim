@@ -239,3 +239,47 @@ export function useFittedFabric(
   }, [key, digest, garment, url, rig]);
   return result.key === key ? result.image : undefined;
 }
+
+// For a newly imported transparent cutout the original shoulder pixels may
+// already be missing. Estimate only the visible neck seat; leave the pixels intact.
+type NeckSeat = {x:number;y:number;scale:number};
+const importedSeats = new Map<string,Promise<NeckSeat | undefined>>();
+function estimateSeat(source:string) {
+  const cached=importedSeats.get(source);
+  if(cached)return cached;
+  const job=(async()=>{
+    const image=new Image();image.src=source;await image.decode();
+    const canvas=document.createElement("canvas");canvas.width=240;canvas.height=280;
+    const ctx=canvas.getContext("2d",{willReadFrequently:true});if(!ctx)return;
+    ctx.drawImage(image,0,0,240,280);
+    const pixels=ctx.getImageData(0,0,240,280).data;
+    const opaque=(x:number,y:number)=>pixels[4*(240*y+x)+3]>182;
+    const rows:{left:number;right:number;y:number}[]=[];
+    for(let y=145;y<=184;y++){
+      if(!opaque(120,y))continue;
+      let left=120,right=120;
+      while(left>0 && opaque(left-1,y))left--;
+      while(right<239 && opaque(right+1,y))right++;
+      if(right-left>=18 && right-left<=77 && Math.abs(left+right-240)<22)rows.push({left,right,y});
+    }
+    const tail=rows.slice(-7);
+    if(tail.length<7 || tail[6].y-tail[0].y!==6 || Math.abs(tail[6].left-tail[0].left)>7 ||
+       Math.abs(tail[6].right-tail[0].right)>7)return;
+    const mid=tail[3];
+    return {x:(mid.left+mid.right)/2-120,y:Math.max(-8,Math.min(8,mid.y-173)),
+      scale:Math.max(.94,Math.min(1.06,(mid.right-mid.left)/45))};
+  })().catch(()=>undefined);
+  if(importedSeats.size>=48)importedSeats.delete(importedSeats.keys().next().value!);
+  importedSeats.set(source,job);return job;
+}
+export function useImportedSeat(source?:string|null) {
+  const [value,setValue]=useState<{source:string;seat?:NeckSeat}>();
+  useEffect(()=>{
+    let active=true;
+    if(source && (source.startsWith("data:image/") || source.startsWith("/api/"))) {
+      estimateSeat(source).then(seat=>{if(active)setValue({source,seat})});
+    }
+    return ()=>{active=false};
+  },[source]);
+  return value && value.source===source ? value.seat : undefined;
+}

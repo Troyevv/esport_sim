@@ -21,7 +21,7 @@ def identity(pack, badges, group, key, row):
     return dict(id=key, name=row["name"], visual=visual)
 
 
-def directory(pack, badges, portraits, own_team=None, positions=None):
+def directory(pack, badges, portraits, own_team=None, positions=None, active_rosters=None):
     teams = {}
     for key, row in pack["teams"].items():
         team = identity(pack, badges, "teams", key, row)
@@ -33,11 +33,19 @@ def directory(pack, badges, portraits, own_team=None, positions=None):
         if row["date"] <= pack["asOf"]:
             teams[row["team"]]["members"] = row["players"]
             teams[row["team"]]["rosterDate"] = row["date"]
+    # When a career changes its registered five, the saved registration takes
+    # precedence over the edition's historical snapshot.
+    for tid,rid in (active_rosters or {}).items():
+        row=pack["rosters"].get(rid)
+        if tid in teams and row and row["team"]==tid:
+            teams[tid]["members"]=row["players"]
+            teams[tid]["rosterDate"]=row["date"]
     for tid, team in teams.items():
         for pid in team["members"]:
             membership.setdefault(pid, []).append(tid)
     players = {}
-    heads = scene_portraits.index(pack, portraits)
+    heads = scene_portraits.index(pack, portraits, badges, warm=bool(own_team))
+    palettes=portraits.flame.brands(pack,badges)[1]
     for pid, row in pack["players"].items():
         p = identity(pack, badges, "players", pid, row)
         clubs = membership.get(pid, [])
@@ -50,11 +58,11 @@ def directory(pack, badges, portraits, own_team=None, positions=None):
         head = heads.get(pid, {})
         if head.get("lineupPhoto"):
             p["visual"]["lineupPhoto"] = head["lineupPhoto"]
-        p["visual"].update(player=True, head=media_path(pack) + "appearance/" + pid if row.get("appearance")
+        p["visual"].update(player=True, fit=row.get("portraitFit"), head=media_path(pack) + "appearance/" + pid if row.get("appearance")
                            else head.get("image"))
         if tid:
             t = teams[tid]
-            p["visual"]["kit"] = dict(id=tid, name=t["name"], design=pack["teams"][tid].get("kit"),
+            p["visual"]["kit"] = dict(id=tid, name=t["name"], palette=palettes.get(tid), design=pack["teams"][tid].get("kit"),
                                       badge=t["visual"].get("url"), badgeLicense=t["visual"].get("badgeLicense"))
         players[pid] = dict(**p, teams=clubs, realName=row["realName"], born=row["born"],
                             role=row["role"], contract=row["contract"], statistics=row["statistics"])
@@ -67,11 +75,12 @@ def directory(pack, badges, portraits, own_team=None, positions=None):
             role = (positions or {}).get(sid, role)
             person["professional"] = staff.profile(sid, row)
         person.update(team=tid, role=staff.ROLES[role], realName=row["realName"])
-        person["visual"].update(player=True, staff=True, head=heads.get(sid, {}).get("image"), photo=row.get("photo"))
+        person["visual"].update(player=True, staff=True, fit=row.get("portraitFit"), head=heads.get(sid, {}).get("image"), photo=row.get("photo"))
         if tid:
             t = teams[tid]
-            person["visual"]["kit"] = dict(id=tid,name=t["name"],design=pack["teams"][tid].get("kit"),
+            person["visual"]["kit"] = dict(id=tid,name=t["name"],palette=palettes.get(tid),design=pack["teams"][tid].get("kit"),
                                           badge=t["visual"].get("url"),badgeLicense=t["visual"].get("badgeLicense"))
+        person["visual"]["lineupPhoto"] = heads.get(sid, {}).get("lineupPhoto")
         specialists[sid] = person
     return dict(
         teams=teams, players=players,

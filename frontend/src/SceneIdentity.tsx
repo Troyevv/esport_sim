@@ -1,3 +1,4 @@
+import { isSynthetic, type Fit } from "./FlamePortrait";
 import { badgeSurface, GamePortrait, type ClubKit } from "./GamePortrait";
 import { serverURL } from "./session";
 import { useGarment } from "./wardrobe";
@@ -70,19 +71,15 @@ export type Visual = {
   player?: boolean;
   staff?: boolean;
   head?: string | null;
+  fit?: Fit;
   lineupPhoto?: {team:string; url:string};
   kit?: ClubKit | null;
 };
-const rosterPhotos: Record<string,string> = {
-  "steam-76561198018303780": "donk", "p-f53da391aede75af17d6": "sh1ro", "steam-76561198995880877": "zont1x"
-};
-export function LineupPortrait({id,name,visual}: {id:string;name:string;visual:Visual}) {
-  const bundled = rosterPhotos[id];
-  const lineupPhoto = visual.lineupPhoto || (bundled ? {team:"t-686f34552cee3bc3c46d",url:"/interface/menu/"+bundled+".png"} : undefined);
-  return <Avatar {...visual} lineupPhoto={lineupPhoto} name={name}/>;
+export function LineupPortrait({name,visual}: {id:string;name:string;visual:Visual}) {
+  return <Avatar {...visual} name={name}/>;
 }
 
-function FullPortrait({name, head, kit, lineupPhoto}: {name:string} & Visual) {
+function FullPortrait({name, head, kit, lineupPhoto, fit, staff}: {name:string} & Visual) {
   const personal = useGarment(kit?.id);
   const [failed,setFailed] = useState("");
   const path = lineupPhoto?.url;
@@ -90,10 +87,11 @@ function FullPortrait({name, head, kit, lineupPhoto}: {name:string} & Visual) {
     const source = path.startsWith("/api/") ? serverURL(path).href : path;
     return <img className="scene-avatar roster-photo" src={source} alt={name+" в форме "+kit.name} loading="lazy" onError={()=>setFailed(path)}/>;
   }
-  return <GamePortrait name={name} head={head} kit={kit}/>;
+  return <GamePortrait name={name} head={head} kit={kit} fit={fit} staff={staff}/>;
 }
 export function Avatar({
   name,
+  fit,
   photo,
   url,
   club = false,
@@ -108,8 +106,8 @@ export function Avatar({
   const asset = resolvePortrait(photo);
   const [failed, setFailed] = useState("");
   const src = url || asset?.image;
-  if (player && lineupPhoto && !photo && head?.includes("/generated/")) return <FullPortrait {...{name,head,kit,lineupPhoto}}/>;
-  if (player) return <GamePortrait name={name} head={head} kit={kit} staff={staff} />;
+  if (player && lineupPhoto && !photo && (isSynthetic(head) || head?.startsWith("/api/portraits/image/"))) return <FullPortrait {...{name,head,kit,lineupPhoto,fit,staff}}/>;
+  if (player && (!asset?.image.startsWith("data:image/") || !head?.startsWith("/api/portraits/flame/"))) return <GamePortrait name={name} head={head} kit={kit} staff={staff} fit={fit} />;
   if (src && failed !== src)
     return (
       <img

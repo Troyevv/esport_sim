@@ -1,3 +1,4 @@
+import {fitKeys} from "./FlamePortrait";
 import { useState } from "react";
 import { Tabs } from "./GameUI";
 import { Avatar, LineupPortrait } from "./SceneIdentity";
@@ -49,7 +50,7 @@ export default function AppearanceStudio({pack,group,id,record,busy,latest,dirty
         {record && v && <section className="ap-portrait-work"><header className="ap-work-heading"><div><h2>{record.name}</h2>
           <span>{player?(v.kit?.name || "Свободный агент"):record.region}</span></div></header>
           <div className="ap-portrait-grid"><div className="ap-preview-column"><div className={"ap-portrait-stage ap-bg-"+background}>
-            {player ? (dirty && record.appearance ? <GamePortrait name={record.name} head={record.appearance.image} kit={v.kit}/> : <LineupPortrait name={record.name} visual={v} id={id}/>)
+            {player ? (dirty && record.appearance ? <GamePortrait name={record.name} head={record.appearance.image} kit={v.kit} fit={record.portraitFit}/> : <LineupPortrait name={record.name} visual={{...v,fit:record.portraitFit || {}}} id={id}/>)
               : tab===tabs[1]?<GamePortrait name={record.name} kit={currentKit}/>:<Avatar name={record.name} {...v} photo={record.logo || v.photo}/>}
             {guides && <div className="ap-crop-guides" aria-hidden><i/><i/><b/><b/></div>}
           </div><div className="ap-bg-picker">{[["graphite","Графит"],["light","Светлый"],["club","Клубный"],["transparent","Прозрачность"]].map(([bg,title])=>
@@ -57,9 +58,13 @@ export default function AppearanceStudio({pack,group,id,record,busy,latest,dirty
             <label><input type="checkbox" checked={guides} onChange={e=>setGuides(e.target.checked)}/> Направляющие кадра</label></div>
             <div className="ap-portrait-controls"><fieldset disabled={busy || !latest}><legend>{player?"Слои портрета":tab}</legend>
               {player ? <><PortraitEditor layer value={record.appearance} change={p=>patch({appearance:resolvePortrait(p)})}/>
+                <details><summary>Посадка формы</summary>{fitKeys.map((k,i)=><label key={k}>{["Воротник","Ширина плеч","Высота формы","Наклон"][i]}
+                  <input type="range" min="-6" max="6" value={record.portraitFit?.[k] || 0}
+                    onChange={e=>patch({portraitFit:{...record.portraitFit,[k]:Number(e.target.value)}})}/></label>)}
+                  <button type="button" onClick={()=>patch({portraitFit:{}})}>Сбросить посадку</button></details>
                 <PortraitEditor playerSource value={record.photo} change={photo=>patch({photo})}/>
                 {photo?.image && <PortraitCrop key={id} photo={photo} change={photo=>patch({photo})} disabled={busy || !latest}/>}</>
-                : tab===tabs[1] ? <KitEditor team={record} id={id} patch={patch}/> : <PortraitEditor value={record.logo} change={logo=>patch({logo})}/>}
+                : tab===tabs[1] ? <KitEditor team={record} palette={currentKit?.palette ?? undefined} id={id} patch={patch}/> : <PortraitEditor value={record.logo} change={logo=>patch({logo})}/>}
               <div className="db-actions"><button disabled={!dirty} className="btn primary" onClick={save}>Сохранить изменения</button>
                 {dirty && <button onClick={cancel}>Отмена</button>}</div>
             </fieldset>{player && <KitPreview pack={pack} id={id} selected={v.kit?.id}/>}</div></div>

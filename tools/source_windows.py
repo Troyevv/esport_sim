@@ -48,6 +48,10 @@ def installed_frontend(modules):
 
 
 def prepare():
+    from tools.windows_blender import portable
+    if not os.environ.get("ESPORT_SIM_BLENDER"):
+        installed = Path(os.environ.get("ProgramFiles","C:/Program Files"))/"Blender Foundation/Blender 4.3/blender.exe"
+        os.environ["ESPORT_SIM_BLENDER"] = str(installed if installed.exists() else portable(CACHE))
     node = shutil.which("node.exe")
     npm = shutil.which("npm.cmd")
     if not node or not npm:

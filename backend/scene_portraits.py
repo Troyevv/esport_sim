@@ -27,13 +27,24 @@ def synthetic(person):
         )
 
 
-def index(pack, library):
-    records = {**pack["players"], **pack["staff"]}
-    result = {pid: asset for pid in records if (asset := synthetic(pid))}
+def index(pack, library, badges=None, warm=False, records=None):
+    if records is None:
+        records = {**pack["players"], **pack["staff"]}
+    overrides = library.index(records)
+    selected = {
+        pid: row
+        for pid, row in records.items()
+        if pid not in overrides and not row.get("appearance")
+    }
+    result = library.flame.register(pack, badges or {}, selected, warm)
+    for pid, row in records.items():
+        if row.get("appearance"):
+            result[pid] = dict(row["appearance"], synthetic=False)
     result.update(
         {
             pid: dict(asset, synthetic=False)
-            for pid, asset in library.index(records).items()
+            for pid, asset in overrides.items()
+            if not records[pid].get("appearance")
         }
     )
     for pid, photo in lineup_photos.index(library).items():
@@ -49,3 +60,43 @@ def read(digest):
     with (ROOT / "heads-v1.bin").open("rb") as file:
         file.seek(entry[0])
         return file.read(entry[1])
+
+
+def match_appearances(domain, pack, library, badges):
+    """Project an old checkpoint or a newly created domain person without rewriting the save."""
+    records = {
+        pid: pack["players"].get(pid, row) for pid, row in domain["players"].items()
+    }
+    entries = index(pack, library, badges, records=records)
+    visuals = {}
+    membership = {
+        member["player"]: r["team"]
+        for r in domain.get("rosters", {}).values()
+        for member in r.get("members", [])
+        if member.get("until") is None
+    }
+    for pid, row in domain["players"].items():
+        visual = dict(row.get("visual") or {})
+        head = visual.get("head") or ""
+        if not head or head.startswith(
+            ("/api/portraits/generated/", "/api/portraits/flame/")
+        ):
+            entry = entries.get(pid, {})
+            visual.update(
+                player=True,
+                head=entry.get("image"),
+                fit=records[pid].get("portraitFit"),
+            )
+            if entry.get("lineupPhoto"):
+                visual["lineupPhoto"] = entry["lineupPhoto"]
+        tid = membership.get(pid)
+        kit = visual.get("kit") or {}
+        if tid and tid in domain["teams"] and kit.get("id") != tid:
+            team = domain["teams"][tid]
+            visual["kit"] = (team.get("visual") or {}).get("kit") or dict(
+                id=tid, name=team["name"]
+            )
+        elif not tid and domain.get("rosters"):
+            visual.pop("kit", None)
+        visuals[pid] = visual
+    return visuals

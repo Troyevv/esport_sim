@@ -241,12 +241,19 @@ $people = @($scene.players.PSObject.Properties.Name) + @($scene.staff.PSObject.P
 if ($people.Count -ne $portraits.PSObject.Properties.Name.Count) { throw 'Packaged portrait coverage is incomplete.' }
 foreach ($id in $people) {
     $head = $portraits.PSObject.Properties[$id].Value
-    if (!$head.synthetic -or $head.image -notmatch '^/api/portraits/generated/[0-9a-f]{64}$') {
+    if (!$head.synthetic -or $head.image -notmatch '^/api/portraits/flame/[0-9a-f]{64}/[0-9a-f]{64}') {
         throw "Missing generated appearance or unexpected private art for $id."
     }
 }
-$sample = Invoke-WebRequest -UseBasicParsing -Uri ($origin + $head.image)
-if ($sample.Headers['Content-Type'] -notmatch 'image/webp' -or $sample.RawContentLength -lt 200) { throw 'Offline face bytes unavailable.' }
+foreach ($file in @('renderer/blender.exe','renderer-source/blender-4.3.2.tar.xz','PORTRAITS_R575.md','_internal/backend/flame/cycles.py')) {
+    if (!(Test-Path (Join-Path $install ("EsportSim/" + $file)))) { throw "Missing $file" }
+}
+Wait-Check 'offline CPU rendering from the extracted archive' {
+    $sample = Invoke-WebRequest -UseBasicParsing -Uri ($origin + $head.image)
+    if ($sample.StatusCode -eq 202) { return $false }
+    return $sample.StatusCode -eq 200 -and $sample.Headers['Content-Type'] -match 'image/png' -and
+        $sample.RawContentLength -gt 10000 -and $sample.Content[0] -eq 137
+} 240
 if (!(Test-Path (Join-Path $install 'EsportSim\STAFF_R51.md'))) { throw 'Staff guide missing from archive.' }
 if ($scene.players.PSObject.Properties.Name.Count -lt 1500) { throw 'Offline player database missing from Windows distribution.' }
 $lineups = @($scene.rosters.PSObject.Properties | Where-Object { $_.Value.name -in @('Team Vitality','Team Falcons') } | ForEach-Object { $_.Name })

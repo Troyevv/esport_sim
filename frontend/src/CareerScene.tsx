@@ -1,3 +1,4 @@
+import { isSynthetic } from "./FlamePortrait";
 import { useCareerViewTab } from "./CareerViewTab";
 import { RecentForm } from "./RecentForm";
 import { PlayerRole } from "./CareerIdentity";
@@ -730,7 +731,7 @@ export function EntityProfile({
       )}
       {staff && (
         <div className="staff-office">
-          {staff.visual.head?.includes("/generated/") && (
+          {isSynthetic(staff.visual.head) && (
             <small>Синтетический портрет · OpenAI ImageGen</small>
           )}
           {c.office.people[id] && (

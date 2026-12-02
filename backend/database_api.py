@@ -92,12 +92,14 @@ def editor_router(app):
         editor_context()
         try:
             p = data.get(app.state.store.db, key, revision)
+            badges=app.state.store.badges.index(p)
             return dict(
                 data.envelope(p),
-                portraits=scene_portraits.index(p, app.state.store.portraits),
+                palettes=app.state.store.portraits.flame.brands(p,badges)[1],
+                portraits=scene_portraits.index(p, app.state.store.portraits, badges),
                 clubArt={
                     **club_art.archive_index(p),
-                    **app.state.store.badges.index(p),
+                    **badges,
                 },
             )
         except ValueError as exc:
